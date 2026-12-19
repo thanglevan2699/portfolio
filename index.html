@@ -15,7 +15,7 @@
 <meta name="description" content="Portfolio of Lê Văn Thắng, automation engineer: robot cells, vision systems, PLC and safety programming for packaging lines.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Lê Văn Thắng – Automation Engineer">
-<meta property="og:description" content="Robot cells, vision systems, PLC and safety programming for packaging lines. Projects for P&amp;G and Ajinomoto plants in Vietnam.">
+<meta property="og:description" content="Robot cells, vision systems, PLC and safety programming for packaging lines. Projects for P&amp;G, Ajinomoto and Binh Minh Plastics plants in Vietnam.">
 <meta property="og:site_name" content="LEVI.ENGINE">
 <!-- Logo LV ở tab trình duyệt và khi lưu ra màn hình điện thoại -->
 <link rel="icon" type="image/png" href="favicon.png">
@@ -93,6 +93,7 @@ h2{font-size:clamp(30px,4vw,44px);font-weight:800;margin-bottom:18px;max-width:2
 .mini div:nth-last-child(-n+2){border-bottom:0}
 .mini strong{display:block;font:800 30px/1 var(--disp);margin-bottom:4px}
 .mini span{font-size:13px;color:var(--soft);line-height:1.35;display:block}
+.mini strong span{font:inherit;color:inherit;display:inline}
 .soon{margin-top:16px;font:600 13px var(--mono);color:var(--soft)}
 .card.wide{grid-column:1/-1}
 .card.wide ul{max-width:72ch}
@@ -162,8 +163,8 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
     </div>
     <h1 lang="en">Robots, vision and PLCs for <em>packaging lines</em>.</h1>
     <h1 lang="vi">Robot, camera và PLC cho <em>dây chuyền đóng gói</em>.</h1>
-    <p class="lede" lang="en">I'm Lê Văn Thắng, an automation engineer. Since 2022 I have delivered robot and vision cells for P&amp;G and Ajinomoto plants in Vietnam — from concept and electrical design to PLC, robot and safety programming, documentation and operator training.</p>
-    <p class="lede" lang="vi">Tôi là Lê Văn Thắng, kỹ sư tự động hóa. Từ năm 2022, tôi thực hiện các hệ thống robot và camera cho nhà máy của P&amp;G và Ajinomoto tại Việt Nam — từ lên ý tưởng, thiết kế điện đến lập trình PLC, robot, an toàn, viết tài liệu và đào tạo vận hành.</p>
+    <p class="lede" lang="en">I'm Lê Văn Thắng, an automation engineer. Since 2022 I have delivered robot and vision cells for P&amp;G, Ajinomoto and Binh Minh Plastics plants in Vietnam — from concept and electrical design to PLC, robot and safety programming, documentation and operator training.</p>
+    <p class="lede" lang="vi">Tôi là Lê Văn Thắng, kỹ sư tự động hóa. Từ năm 2022, tôi thực hiện các hệ thống robot và camera cho nhà máy của P&amp;G, Ajinomoto và Nhựa Bình Minh tại Việt Nam — từ lên ý tưởng, thiết kế điện đến lập trình PLC, robot, an toàn, viết tài liệu và đào tạo vận hành.</p>
     <div class="btns">
       <a class="btn primary" href="#projects"><span lang="en">See projects</span><span lang="vi">Xem dự án</span> ↓</a>
       <a class="btn" href="cv.pdf" target="_blank" rel="noopener"><span lang="en">CV (PDF)</span><span lang="vi">Tải CV (PDF)</span></a>
@@ -189,19 +190,19 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
       <!-- Dự án nổi bật: có trang case study riêng -->
       <article class="card feature">
         <div>
-          <div class="where"><span lang="en">P&amp;G VIETNAM · BINH DUONG · 2022–2023</span><span lang="vi">P&amp;G VIỆT NAM · BÌNH DƯƠNG · 2022–2023</span></div>
-          <h3 lang="en">Robotic pouch feeding cell</h3>
-          <h3 lang="vi">Cell robot cấp túi tự động</h3>
-          <p lang="en">Four inverted SCARA robots follow two moving conveyors with vision, pick 2 or 3 Downy pouches per trip and drop each set into its own tray on a running flow-wrapper — and keep the count right when a pouch is lost.</p>
-          <p lang="vi">Bốn robot SCARA treo ngược bám theo hai băng tải đang chạy nhờ camera, gắp 2 hoặc 3 túi Downy mỗi lượt và thả từng bộ vào đúng tray trên máy flow wrap đang chạy — vẫn giữ đúng số đếm khi có túi bị rơi.</p>
-          <div class="chips"><span>Omron NJ501-R</span><span>V+</span><span>FHV7 vision</span><span>Conveyor tracking</span><span>NX-SL safety</span><span>NA5 HMI</span></div>
-          <a class="btn primary" href="pg-downy.html"><span lang="en">Open the interactive case study</span><span lang="vi">Xem case study tương tác</span> →</a>
+          <div class="where"><span lang="en">BINH MINH PLASTICS · LONG AN · 2025</span><span lang="vi">NHỰA BÌNH MINH · LONG AN · 2025</span></div>
+          <h3 lang="en">Robotic counting &amp; bagging cell</h3>
+          <h3 lang="vi">Cell robot đếm và đóng bao</h3>
+          <p lang="en">A vision-guided SCARA robot with a five-finger gripper counts PPR pipe fittings into bags — up to five parts per trip, exactly the stated number per bag — and each bag is then opened, filled, heat-sealed and checkweighed. Products change from one screen, and every count and alarm goes to the plant's Siemens PLC.</p>
+          <p lang="vi">Robot SCARA dẫn hướng bằng camera với tay gắp 5 ngón đếm phụ kiện ống PPR vào bao — tối đa 5 chi tiết mỗi lượt, đúng số lượng cho từng bao — rồi bao được mở, nạp, hàn miệng và cân kiểm tra. Đổi sản phẩm trên một màn hình; mọi số đếm và cảnh báo được gửi về PLC Siemens của nhà máy.</p>
+          <div class="chips"><span>Omron NJ501-R</span><span>V+</span><span>FHV7 vision</span><span>Belt tracking</span><span>1S servo</span><span>Siemens S7-1500 link</span><span>Laumas weighing</span></div>
+          <a class="btn primary" href="binh-minh-ppr.html"><span lang="en">Open the interactive case study</span><span lang="vi">Xem case study tương tác</span> →</a>
         </div>
         <div class="mini">
-          <div><strong>186</strong><span lang="en">pouches / min</span><span lang="vi">túi / phút</span></div>
-          <div><strong>4</strong><span lang="en">robots, 1 controller</span><span lang="vi">robot, 1 bộ điều khiển</span></div>
-          <div><strong>29</strong><span lang="en">SKU recipes</span><span lang="vi">recipe SKU</span></div>
-          <div><strong>−17%</strong><span lang="en">cycle time</span><span lang="vi">cycle time</span></div>
+          <div><strong><span lang="en">24,000</span><span lang="vi">24.000</span></strong><span lang="en">parts per 7-hour shift</span><span lang="vi">chi tiết / ca 7 giờ</span></div>
+          <div><strong>5</strong><span lang="en">parts per robot trip</span><span lang="vi">chi tiết / lượt gắp</span></div>
+          <div><strong>34</strong><span lang="en">products, one-screen change</span><span lang="vi">sản phẩm, đổi trên 1 màn hình</span></div>
+          <div><strong>3</strong><span lang="en">bag sizes, up to 3 kg</span><span lang="vi">cỡ bao, tối đa 3 kg</span></div>
         </div>
       </article>
 
@@ -221,6 +222,25 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
           <div><strong>40</strong><span lang="en">pouches / carton</span><span lang="vi">túi / thùng</span></div>
           <div><strong>−8%</strong><span lang="en">downtime</span><span lang="vi">thời gian dừng máy</span></div>
           <div><strong>−60%</strong><span lang="en">operating cost</span><span lang="vi">chi phí vận hành</span></div>
+        </div>
+      </article>
+
+      <!-- Dự án nổi bật: có trang case study riêng -->
+      <article class="card feature">
+        <div>
+          <div class="where"><span lang="en">P&amp;G VIETNAM · BINH DUONG · 2022–2023</span><span lang="vi">P&amp;G VIỆT NAM · BÌNH DƯƠNG · 2022–2023</span></div>
+          <h3 lang="en">Robotic pouch feeding cell</h3>
+          <h3 lang="vi">Cell robot cấp túi tự động</h3>
+          <p lang="en">Four inverted SCARA robots follow two moving conveyors with vision, pick 2 or 3 Downy pouches per trip and drop each set into its own tray on a running flow-wrapper — and keep the count right when a pouch is lost.</p>
+          <p lang="vi">Bốn robot SCARA treo ngược bám theo hai băng tải đang chạy nhờ camera, gắp 2 hoặc 3 túi Downy mỗi lượt và thả từng bộ vào đúng tray trên máy flow wrap đang chạy — vẫn giữ đúng số đếm khi có túi bị rơi.</p>
+          <div class="chips"><span>Omron NJ501-R</span><span>V+</span><span>FHV7 vision</span><span>Conveyor tracking</span><span>NX-SL safety</span><span>NA5 HMI</span></div>
+          <a class="btn primary" href="pg-downy.html"><span lang="en">Open the interactive case study</span><span lang="vi">Xem case study tương tác</span> →</a>
+        </div>
+        <div class="mini">
+          <div><strong>186</strong><span lang="en">pouches / min</span><span lang="vi">túi / phút</span></div>
+          <div><strong>4</strong><span lang="en">robots, 1 controller</span><span lang="vi">robot, 1 bộ điều khiển</span></div>
+          <div><strong>29</strong><span lang="en">SKU recipes</span><span lang="vi">recipe SKU</span></div>
+          <div><strong>−17%</strong><span lang="en">cycle time</span><span lang="vi">cycle time</span></div>
         </div>
       </article>
 
@@ -244,7 +264,6 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
         </div>
         <div class="soon"><span lang="en">Case study coming soon</span><span lang="vi">Case study đang cập nhật</span></div>
       </article>
-
     </div>
   </div>
 </section>
@@ -298,11 +317,11 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
       <div class="skill"><h3 lang="en">Robotics</h3><h3 lang="vi">Robot</h3>
         <div class="chips"><span>Omron V+</span><span>SCARA i4</span><span>Conveyor tracking</span><span>Pick &amp; place</span></div></div>
       <div class="skill"><h3 lang="en">Vision</h3><h3 lang="vi">Camera (vision)</h3>
-        <div class="chips"><span>Omron FHV7</span><span>Pouch detection</span><span>Defect reject</span><span>TCP socket</span></div></div>
+        <div class="chips"><span>Omron FHV7</span><span>Pouch detection</span><span>Shape check</span><span>Defect reject</span><span>TCP socket</span></div></div>
       <div class="skill"><h3 lang="en">Safety</h3><h3 lang="vi">An toàn</h3>
         <div class="chips"><span>NX-SL safety CPU</span><span>FSoE</span><span>STO</span><span>Guard locking</span></div></div>
       <div class="skill"><h3 lang="en">HMI &amp; networks</h3><h3 lang="vi">HMI &amp; mạng</h3>
-        <div class="chips"><span>NA5 HMI</span><span>VB.NET</span><span>EtherCAT</span><span>EtherNet/IP</span></div></div>
+        <div class="chips"><span>NA5 HMI</span><span>VB.NET</span><span>EtherCAT</span><span>EtherNet/IP</span><span>Modbus RTU</span><span>Siemens S7-1500 link</span></div></div>
       <div class="skill"><h3 lang="en">Design &amp; documents</h3><h3 lang="vi">Thiết kế &amp; tài liệu</h3>
         <div class="chips"><span lang="en">Electrical design</span><span lang="vi">Thiết kế điện</span><span lang="en">Manuals</span><span lang="vi">Hướng dẫn vận hành</span><span lang="en">Operator training</span><span lang="vi">Đào tạo vận hành</span></div></div>
     </div>
