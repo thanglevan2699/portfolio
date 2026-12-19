@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robotic Pouch Feeding Cell – P&amp;G Downy</title>
+<meta name="claude:search" content="Engineering portfolio case study of an automatic pouch feeding cell for P&amp;G Downy 1 L fabric softener pouches: four inverted SCARA robots with vision-guided conveyor tracking pick 2 or 3 pouches into flow-wrap trays at up to 186 pouches per minute. The page walks through the process flow, the control architecture, nine engineering features taken from the real PLC and robot code, a live 2D simulation of the load-sharing and compensation logic, and the safety design. Light technical-paper layout with navy ink and orange highlights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* One light theme: an engineering case-study printed on drafting paper. */
+:root{color-scheme:light;--bg:#f6f4ef;--paper:#fffdf8;--ink:#14213d;--soft:#55607a;--rule:#d9d4c7;--accent:#e8590c;--accent-soft:#fde5d6;--r1:#1f9d6b;--r2:#2f6fde;--r3:#c2367a;--r4:#8a5cd6;--disp:"Inter Tight",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--disp);line-height:1.12;margin:0;letter-spacing:-.01em}
+p{margin:0 0 1em}
+a{color:var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+section{padding:88px 0;border-top:1px solid var(--rule)}
+.kicker{font:600 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+h2{font-size:clamp(30px,4vw,44px);font-weight:800;margin-bottom:18px;max-width:20ch}
+.lede{font-size:19px;color:var(--soft);max-width:62ch}
+code,.mono{font-family:var(--mono);font-size:.86em}
+</style>
+</head>
+<body>
+
+<style>
+.hero{padding:72px 0 64px;border-top:0;background:radial-gradient(circle at 85% 20%,#fde5d6 0,transparent 42%),linear-gradient(transparent 31px,rgba(20,33,61,.05) 32px) 0 0/32px 32px,linear-gradient(90deg,transparent 31px,rgba(20,33,61,.05) 32px) 0 0/32px 32px}
+.hero h1{font-size:clamp(40px,6.4vw,76px);font-weight:800;max-width:16ch;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 26px;font:500 14px var(--mono);color:var(--soft)}
+.hero .lede{margin-top:22px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:44px;border:1px solid var(--ink);background:var(--paper)}
+.stats div{padding:20px 22px;border-right:1px solid var(--rule)}
+.stats div:last-child{border-right:0}
+.stats strong{display:block;font:800 clamp(30px,3.6vw,44px)/1 var(--disp);letter-spacing:-.02em}
+.stats span{font-size:14px;color:var(--soft)}
+@media (max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(2){border-right:0}.stats div:nth-child(-n+2){border-bottom:1px solid var(--rule)}}
+nav.toc{position:sticky;top:0;z-index:20;background:rgba(246,244,239,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.toc a{flex:none;padding:8px 12px;border-radius:6px;font:600 14px var(--body);color:var(--soft);text-decoration:none}
+nav.toc a:hover,nav.toc a.on{background:var(--ink);color:#fff}
+#langBtn{margin-left:auto;flex:none;display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;background:#fff;gap:2px}
+#langBtn span{padding:5px 11px;border-radius:999px;font:700 13px var(--mono);color:var(--soft)}
+#langBtn span.on{background:var(--ink);color:#fff}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <div class="meta"><span>Thắng LV · Automation Engineer</span><span>CASE STUDY · 2023–2024</span><span>P&amp;G Vietnam · Binh Duong plant</span><span>Toyo lines #1, #2, #4</span></div>
+    <h1>Four robots, two lines, <em>one tray every 0.65 s</em>.</h1>
+    <p class="lede">An automatic pouch feeding cell for Downy 1 L fabric-softener pouches. Inverted SCARA robots follow two moving conveyors with vision, pick 2 or 3 pouches per trip and drop each set into its own tray on a running flow-wrap infeed — and they keep the count right when a pouch is lost.</p>
+    <div class="stats">
+      <div><strong>186</strong><span>pouches / min (2 × 93)</span></div>
+      <div><strong>4</strong><span>Omron i4-750H, inverted</span></div>
+      <div><strong>29</strong><span>SKU recipes, 2- or 3-pack</span></div>
+      <div><strong>33</strong><span>V+ robot programs, 1 controller</span></div>
+    </div>
+  </div>
+</header>
+<nav class="toc" aria-label="Sections"><div class="wrap">
+  <a href="index.html" style="color:var(--accent)">← Home</a><a href="#problem">Problem</a><a href="#flow">Process flow</a><a href="#arch">Control architecture</a><a href="#features">Engineering features</a><a href="#sim">Live logic simulation</a><a href="#safety">Safety</a><a href="#stack">Stack &amp; role</a>
+  <button type="button" id="langBtn" aria-label="Switch language / Đổi ngôn ngữ"><span data-l="en" class="on">EN</span><span data-l="vi">VI</span></button>
+</div></nav>
+
+<style>
+.two{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:start}
+@media (max-width:900px){.two{grid-template-columns:1fr;gap:28px}}
+.before-after{display:grid;gap:14px}
+.ba{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:18px 20px}
+.ba h3{font-size:17px;margin-bottom:8px}
+.ba ul{margin:0;padding-left:20px;color:var(--soft)}
+.ba.after{border-color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+</style>
+<section id="problem"><div class="wrap two">
+  <div>
+    <div class="kicker">01 · The problem</div>
+    <h2>Soft pouches, fast lines, exact counts.</h2>
+    <p class="lede">Downy refill pouches arrive in a random position and angle on two infeed belts. The flow-wrapper downstream needs every tray to carry exactly two — or three — pouches, at line speed, with no gaps.</p>
+    <p>Pouches are soft and slippery, so a vacuum pick can fail. A single missed pouch shifts the count for every robot downstream. The cell has to absorb these errors on the fly, without stopping the wrapper and without manual re-sorting.</p>
+  </div>
+  <div class="before-after">
+    <div class="ba"><h3>Before</h3><ul><li>Operators load pouches into trays by hand</li><li>Speed tied to people, count errors at shift end</li><li>Format change by hand tools</li></ul></div>
+    <div class="ba after"><h3>After</h3><ul><li>4 robots share 2 lines, 81–93 pouches/min each line</li><li>Self-correcting count, empty-tray tracking</li><li>One-touch recipe change: servo + cylinders set the format</li></ul></div>
+  </div>
+</div></section>
+
+<style>
+.flow-svg{width:100%;height:auto;display:block;margin-top:34px;background:var(--paper);border:1px solid var(--rule);border-radius:12px}
+.flow-svg .box{fill:#fff;stroke:var(--ink);stroke-width:1.5}
+.flow-svg .hl{fill:var(--accent-soft);stroke:var(--accent)}
+.flow-svg text{font-family:var(--body);fill:var(--ink)}
+.flow-svg .t{font:700 15px var(--disp)}
+.flow-svg .s{font-size:12.5px;fill:var(--soft)}
+.flow-svg .arrow{stroke:var(--ink);stroke-width:2;fill:none;marker-end:url(#ah)}
+.flow-svg .dots{stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:0 22;fill:none;animation:march 1.2s linear infinite}
+@keyframes march{to{stroke-dashoffset:-22}}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+.steps div{border-left:3px solid var(--accent);padding:2px 0 2px 14px;font-size:15.5px;color:var(--soft)}
+.steps b{display:block;color:var(--ink);font-family:var(--disp);font-size:16px;margin-bottom:2px}
+@media (max-width:800px){.steps{grid-template-columns:1fr}}
+</style>
+<section id="flow"><div class="wrap">
+  <div class="kicker">02 · Process flow</div>
+  <h2>From a random pouch to a counted tray.</h2>
+  <p class="lede">Two pouch lines feed four robots; all four deliver into the same tray conveyor of the existing flow-wrapper, which the robots follow through its encoder.</p>
+  <svg class="flow-svg" viewBox="0 0 1140 330" role="img" aria-label="Process flow: infeed belts, vision camera, tracking belts with four robots, buffers, tray conveyor, flow wrapper">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14213d"/></marker></defs>
+    <!-- line 1 -->
+    <rect class="box" x="20" y="40" width="150" height="74" rx="8"/><text class="t" x="34" y="68">Infeed belt 1</text><text class="s" x="34" y="90">M1 · PowerFlex 525</text><text class="s" x="34" y="106">EtherNet/IP</text>
+    <rect class="box hl" x="200" y="40" width="160" height="74" rx="8"/><text class="t" x="214" y="68">Vision · FHV7</text><text class="s" x="214" y="90">X · Y · angle · OK/NG</text><text class="s" x="214" y="106">sensor latches encoder</text>
+    <rect class="box" x="390" y="40" width="300" height="74" rx="8"/><text class="t" x="404" y="68">Tracking belt 1 · servo M3</text><text class="s" x="404" y="90">R1 picks set A · R3 picks set B</text><text class="s" x="404" y="106">vacuum tool, 3 cups</text>
+    <!-- line 2 -->
+    <rect class="box" x="20" y="216" width="150" height="74" rx="8"/><text class="t" x="34" y="244">Infeed belt 2</text><text class="s" x="34" y="266">M2 · PowerFlex 525</text><text class="s" x="34" y="282">EtherNet/IP</text>
+    <rect class="box hl" x="200" y="216" width="160" height="74" rx="8"/><text class="t" x="214" y="244">Vision · FHV7</text><text class="s" x="214" y="266">X · Y · angle · OK/NG</text><text class="s" x="214" y="282">sensor latches encoder</text>
+    <rect class="box" x="390" y="216" width="300" height="74" rx="8"/><text class="t" x="404" y="244">Tracking belt 2 · servo M4</text><text class="s" x="404" y="266">R2 picks set A · R4 picks set B</text><text class="s" x="404" y="282">vacuum tool, 3 cups</text>
+    <!-- buffers & tray -->
+    <rect class="box hl" x="720" y="128" width="150" height="74" rx="8"/><text class="t" x="734" y="156">4 buffer funnels</text><text class="s" x="734" y="178">cylinder gate, Pack 2/3</text><text class="s" x="734" y="194">waits for its own tray</text>
+    <rect class="box" x="900" y="128" width="228" height="74" rx="8"/><text class="t" x="914" y="156">Tray conveyor → wrapper</text><text class="s" x="914" y="178">encoder tracked · tray index 1–4</text><text class="s" x="914" y="194">width servo (size change)</text>
+    <path class="arrow" d="M170 77H196"/><path class="arrow" d="M360 77H386"/><path class="arrow" d="M170 253H196"/><path class="arrow" d="M360 253H386"/>
+    <path class="arrow" d="M690 77C708 77 706 150 716 152"/><path class="arrow" d="M690 253C708 253 706 180 716 178"/><path class="arrow" d="M870 165H896"/>
+    <path class="dots" d="M40 140H680"/><path class="dots" d="M40 190H680"/>
+    <text class="s" x="40" y="132">pouch stream, line 1</text><text class="s" x="40" y="210">pouch stream, line 2</text>
+  </svg>
+  <div class="steps">
+    <div><b>See</b>A through-beam sensor latches the belt encoder at the pouch edge; the FHV7 camera returns position, angle and an OK/NG grade, sent to the robots over a TCP socket.</div>
+    <div><b>Share</b>Each pouch gets a cyclic index. The upstream robot takes its set, the downstream robot gets the rest, and data for skipped pouches is handed over robot-to-robot.</div>
+    <div><b>Deliver</b>A full set is dropped into a funnel; the funnel gate opens only when the tray with the right index reaches it, tracked by the wrapper's encoder.</div>
+  </div>
+</div></section>
+
+<style>
+.arch{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;margin-top:30px;align-items:start}
+@media (max-width:980px){.arch{grid-template-columns:1fr}}
+.arch svg{width:100%;height:auto;background:var(--paper);border:1px solid var(--rule);border-radius:12px;display:block}
+.arch .n rect{fill:#fff;stroke:var(--ink);stroke-width:1.4;transition:fill .15s}
+.arch .n{cursor:pointer;outline:none}
+.arch .n:hover rect,.arch .n:focus-visible rect{fill:var(--accent-soft)}
+.arch .n.on rect{fill:var(--ink)}
+.arch .n.on text{fill:#fff}
+.arch .n text{font:600 12.5px var(--body);fill:var(--ink);pointer-events:none}
+.arch .n text.sm{font:400 11px var(--mono);fill:var(--soft)}
+.arch .n.on text.sm{fill:#c9d3ea}
+.arch .bus{stroke-width:3;fill:none}
+.arch .eip{stroke:#2f6fde}
+.arch .ecat{stroke:var(--accent)}
+.arch .lbl{font:700 12px var(--mono);letter-spacing:.05em}
+.detail{background:var(--paper);border:1px solid var(--ink);border-radius:12px;padding:20px 22px;box-shadow:4px 4px 0 var(--ink);position:sticky;top:76px}
+.detail h3{font-size:20px;margin-bottom:4px}
+.detail .tag{font:600 12px var(--mono);color:var(--accent);margin-bottom:12px}
+.detail p{font-size:15.5px;color:var(--soft);margin:0 0 .7em}
+.detail ul{margin:0;padding-left:18px;font-size:15px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font:500 13px var(--mono);color:var(--soft)}
+.legend i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}
+</style>
+<section id="arch"><div class="wrap">
+  <div class="kicker">03 · Control architecture</div>
+  <h2>One robot-integrated controller runs everything.</h2>
+  <p class="lede">An Omron NJ501-R runs the PLC logic, the motion axes and the V+ programs for all four robots, so the robots share variables and encoder data with the PLC directly — no robot-to-PLC handshake. Click any device.</p>
+  <div class="arch">
+    <svg id="archSvg" viewBox="0 0 860 440" aria-label="Control architecture diagram"></svg>
+    <aside class="detail" id="archDetail" aria-live="polite"></aside>
+  </div>
+  <div class="legend"><span><i style="background:#2f6fde"></i>EtherNet/IP · 192.168.3.x</span><span><i style="background:#e8590c"></i>EtherCAT · nodes 5–14</span><span><i style="background:#14213d;height:2px"></i>Safety over EtherCAT (FSoE)</span></div>
+</div></section>
+
+<style>
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
+@media (max-width:980px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.feats{grid-template-columns:1fr}}
+.feat{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:22px 22px 18px;display:flex;flex-direction:column}
+.feat.big{grid-column:span 2;border-color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+@media (max-width:640px){.feat.big{grid-column:auto}}
+.feat .no{font:700 13px var(--mono);color:var(--accent)}
+.feat h3{font-size:21px;margin:6px 0 10px}
+.feat p{font-size:15.5px;color:var(--soft)}
+.feat pre{margin:auto 0 12px;padding:10px 12px;background:#14213d;color:#e8ecf5;border-radius:8px;font:400 12px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word}
+.feat pre .c{color:#ffb38a}
+.feat button{align-self:flex-start;border:1px solid var(--ink);background:#fff;border-radius:6px;padding:8px 12px;font-weight:600;font-size:14px;min-height:40px}
+.feat button:hover{background:var(--ink);color:#fff}
+.feat svg{width:100%;height:auto;margin:4px 0 14px}
+</style>
+<section id="features"><div class="wrap">
+  <div class="kicker">04 · Engineering features</div>
+  <h2>What makes it work — straight from the code.</h2>
+  <p class="lede">Each feature below is backed by the PLC (ladder / structured text) or V+ robot programs running on site. Buttons marked ▶ set up the live simulation further down.</p>
+  <div class="feats" id="feats"></div>
+</div></section>
+
+<style>
+.simwrap{margin-top:30px;background:#10192e;border-radius:14px;padding:16px;color:#e8ecf5}
+.simbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid #3a4766;border-radius:8px;overflow:hidden}
+.seg button{background:transparent;border:0;border-right:1px solid #3a4766;padding:8px 12px;min-height:40px;font-weight:600;font-size:14px;color:#cfd7ea}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.simbar .lab{font:600 12px var(--mono);color:#8e9ab8;letter-spacing:.05em;text-transform:uppercase;margin-right:2px}
+.act{background:#fff;color:#14213d;border:0;border-radius:8px;padding:9px 14px;font-weight:700;font-size:14px;min-height:40px}
+.act.warn{background:#ffd5bf}
+.act:disabled{opacity:.5;cursor:default}
+#simCanvas{display:block;width:100%;height:auto;background:#0b1326;border-radius:10px;touch-action:none}
+.simstats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:#263252;border-radius:10px;overflow:hidden;margin-top:12px}
+.simstats div{background:#151f38;padding:10px 12px}
+.simstats strong{display:block;font:800 24px/1.1 var(--disp);font-variant-numeric:tabular-nums}
+.simstats span{font-size:12.5px;color:#9aa6c4}
+@media (max-width:800px){.simstats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.simlow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+@media (max-width:800px){.simlow{grid-template-columns:1fr}}
+.simlog{background:#151f38;border-radius:10px;padding:12px 14px;height:178px;overflow-y:auto;font:400 13px/1.5 var(--mono)}
+.simlog div{padding:2px 0;border-bottom:1px dashed #263252}
+.simlog b{color:#ffb38a;font-weight:600}
+.simnote{background:#151f38;border-radius:10px;padding:12px 16px;font-size:14px;color:#c7cfe3}
+.simnote h4{margin:0 0 6px;font:700 14px var(--disp);color:#fff}
+.simnote ul{margin:0;padding-left:18px}
+.robots-legend{display:flex;gap:14px;flex-wrap:wrap;font:600 13px var(--body)}
+.robots-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 14px;border-radius:8px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+<section id="sim"><div class="wrap">
+  <div class="kicker">05 · Live logic simulation</div>
+  <h2>Break it and watch it recover.</h2>
+  <p class="lede">A top-down model of the cell running the same rules as the robot programs: cyclic pouch indexing, set hand-off from the upstream to the downstream robot, compensation after a lost pouch and tray-index matching at the funnels. Inject a fault and follow the event log.</p>
+  <div class="simwrap">
+    <div class="simbar">
+      <span><span class="lab">Recipe</span> <span class="seg" id="packSeg"><button type="button" data-v="2" aria-pressed="true">Pack 2</button><button type="button" data-v="3" aria-pressed="false">Pack 3</button></span></span>
+      <span><span class="lab">Line speed</span> <span class="seg" id="rateSeg"><button type="button" data-v="81" aria-pressed="false">81 /min</button><button type="button" data-v="93" aria-pressed="true">93 /min</button></span></span>
+      <span><span class="lab">Playback</span> <span class="seg" id="tSeg"><button type="button" data-v="0.25" aria-pressed="false">¼×</button><button type="button" data-v="0.5" aria-pressed="true">½×</button><button type="button" data-v="1" aria-pressed="false">1×</button></span></span>
+      <button type="button" class="act" id="playBtn">Pause</button>
+    </div>
+    <div class="simbar">
+      <span class="lab">Inject a fault</span>
+      <button type="button" class="act warn" id="dropR1">Vacuum drop at R1</button>
+      <button type="button" class="act warn" id="missR3">R3 misses a pouch</button>
+      <button type="button" class="act warn" id="dropR2">Vacuum drop at R2</button>
+      <button type="button" class="act warn" id="missR4">R4 misses a pouch</button>
+      <span class="robots-legend" style="margin-left:auto"><span><i style="background:var(--r1)"></i>R1</span><span><i style="background:var(--r2)"></i>R2</span><span><i style="background:var(--r3)"></i>R3</span><span><i style="background:var(--r4)"></i>R4</span><span><i style="background:#7d869c"></i>not assigned yet</span></span>
+    </div>
+    <div style="position:relative"><canvas id="simCanvas" width="1100" height="340" aria-label="Top view simulation of the robot cell"></canvas><div class="toast" id="toast"></div></div>
+    <div class="simstats" id="simStats"></div>
+    <div class="simlow">
+      <div class="simlog" id="simLog" aria-live="polite"></div>
+      <div class="simnote"><h4>How to read it</h4><ul>
+        <li>Pouches flow left → right. The number on each pouch is its cyclic index; colour shows which robot owns it.</li>
+        <li>Trays carry an index 1–4: tray <b>n</b> is filled only by robot <b>Rn</b>'s funnel.</li>
+        <li>An upstream robot that loses a pouch takes the next one in its window (<b>+1</b>) and the downstream queue is re-indexed.</li>
+        <li>Before every new set, R1 / R2 checks the downstream queue: (pouches in R3's hand + waiting for R3) MOD pack. If it is not zero, R1 lets one more pouch pass (<b>+1</b>) so R3 goes back to picking full sets in one cycle instead of carrying an odd pouch forever.</li>
+        <li>After dropping a set on the funnel shutter, a robot goes straight back to its wait point; it only waits if the shutter still holds the previous set.</li>
+        <li>Simplified model: robot motion times are estimated, not taken from the controller.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.safety{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;margin-top:30px;align-items:start}
+@media (max-width:980px){.safety{grid-template-columns:1fr}}
+.safety svg{width:100%;height:auto;background:var(--paper);border:1px solid var(--rule);border-radius:12px}
+.safety svg text{font-family:var(--body);fill:var(--ink)}
+.safety ol{margin:0;padding-left:20px}
+.safety li{margin-bottom:10px;color:var(--soft);font-size:15.5px}
+.safety li b{color:var(--ink)}
+</style>
+<section id="safety"><div class="wrap">
+  <div class="kicker">06 · Safety</div>
+  <h2>Safe by design, not by procedure.</h2>
+  <p class="lede">An NX-SL safety CPU on the same EtherCAT network monitors E-stops, guard-locked doors and contact-monitoring feedback, and switches off robots, servos, drives and air independently.</p>
+  <div class="safety">
+    <svg id="safeSvg" viewBox="0 0 760 430" role="img" aria-label="Safety architecture: inputs to safety CPU to outputs"></svg>
+    <div><ol>
+      <li><b>Door-open request.</b> The operator presses a request button, the cell stops its robots through STO, and only then the guard lock of that door releases.</li>
+      <li><b>Category stop on every actuator.</b> STO relays on each robot's XUSR circuit, STO on both tracking servos and both infeed drives.</li>
+      <li><b>Air is a hazard too.</b> Two SMC VP744 dual-residual-pressure valves dump the pneumatics; their feedback returns to the safety CPU.</li>
+      <li><b>Monitored.</b> External device monitoring (EDM) feedback from servos and robots, plus software joint-limit alarms for J1, J2, J4 of every robot.</li>
+    </ol></div>
+  </div>
+</div></section>
+
+<style>
+.stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:30px}
+@media (max-width:820px){.stack{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{border:1px solid var(--ink);border-radius:999px;padding:6px 12px;font:500 14px var(--body);background:#fff}
+.scope li{margin-bottom:8px}
+footer{padding:36px 0 60px;border-top:1px solid var(--rule);color:var(--soft);font-size:14px}
+</style>
+<section id="stack"><div class="wrap">
+  <div class="kicker">07 · Stack &amp; role</div>
+  <h2>Tools and my role.</h2>
+  <div class="stack">
+    <div>
+      <h3 style="font-size:19px;margin-bottom:14px">Technology</h3>
+      <div class="chips">
+        <span>Omron Sysmac Studio</span><span>NJ501-R robot-integrated CPU</span><span>V+ robot programming</span><span>Ladder &amp; Structured Text</span><span>NX-SL safety · FBD</span><span>NA5 HMI · VB.NET</span><span>FHV7 smart camera</span><span>Conveyor tracking</span><span>EtherCAT</span><span>EtherNet/IP</span><span>TCP socket</span><span>1S servo · MC_MoveAbsolute</span><span>PowerFlex 525</span>
+      </div>
+    </div>
+    <div>
+      <h3 style="font-size:19px;margin-bottom:14px">My role · Automation engineer, end to end</h3>
+      <ul class="scope">
+        <li><b>Concept &amp; feasibility</b> — cell concept, cycle-time calculation and simulation, demo build and pick tests</li>
+        <li><b>Hardware</b> — device selection, coordination with the mechanical team, electrical cabinet design (62-sheet drawing set)</li>
+        <li><b>All programming</b> — PLC (ladder / ST), V+ robot tasks for all four robots, conveyor tracking &amp; vision, HMI with 29 recipes</li>
+        <li><b>Safety</b> — safety concept and safety program: doors, E-stops, STO, safety valves</li>
+        <li><b>Integration</b> — communication with the customer's line and MES systems</li>
+        <li><b>Handover</b> — design review &amp; approval documents, operation manual, basic programming training for the customer's engineers</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+<footer><div class="wrap">Portfolio of <b style="color:var(--ink)">Thắng LV</b>, automation engineer · Robotic pouch feeding cell · Downy 1 L · Data, figures and code excerpts from the delivered project. The simulation is an illustrative model of the control logic.</div></footer>
+
+<script>
+{
+const VI={"← Home": "← Trang chủ", "P&amp;G Vietnam · Binh Duong plant": "P&amp;G Việt Nam · nhà máy Bình Dương", "Toyo lines #1, #2, #4": "Line Toyo #1, #2, #4", "Four robots, two lines, <em>one tray every 0.65 s</em>.": "Bốn robot, hai line, <em>0,65 s ra một tray</em>.", "An automatic pouch feeding cell for Downy 1 L fabric-softener pouches. Inverted SCARA robots follow two moving conveyors with vision, pick 2 or 3 pouches per trip and drop each set into its own tray on a running flow-wrap infeed — and they keep the count right when a pouch is lost.": "Máy cấp túi tự động cho túi nước xả Downy 1 L. Các robot SCARA treo ngược bám theo hai băng tải đang chạy nhờ camera, gắp 2 hoặc 3 túi mỗi lượt rồi thả từng bộ vào đúng tray của mình trên băng cấp máy flow wrap — và vẫn giữ đúng số đếm khi có túi bị rơi.", "pouches / min (2 × 93)": "túi / phút (2 × 93)", "Omron i4-750H, inverted": "Omron i4-750H, lắp ngược", "SKU recipes, 2- or 3-pack": "recipe SKU, Pack 2 hoặc 3", "V+ robot programs, 1 controller": "chương trình robot V+, 1 bộ điều khiển", "Problem": "Bài toán", "Process flow": "Luồng công nghệ", "Control architecture": "Kiến trúc điều khiển", "Engineering features": "Điểm mạnh kỹ thuật", "Live logic simulation": "Mô phỏng logic", "Safety": "An toàn", "Stack &amp; role": "Công nghệ &amp; vai trò", "01 · The problem": "01 · Bài toán", "Soft pouches, fast lines, exact counts.": "Túi mềm, line nhanh, đếm phải chính xác.", "Downy refill pouches arrive in a random position and angle on two infeed belts. The flow-wrapper downstream needs every tray to carry exactly two — or three — pouches, at line speed, with no gaps.": "Túi Downy đến trên hai băng nạp với vị trí và góc xoay ngẫu nhiên. Máy flow wrap phía sau cần mỗi tray có đúng hai — hoặc ba — túi, theo tốc độ line, không được trống.", "Pouches are soft and slippery, so a vacuum pick can fail. A single missed pouch shifts the count for every robot downstream. The cell has to absorb these errors on the fly, without stopping the wrapper and without manual re-sorting.": "Túi mềm và trơn nên hút chân không có thể hụt. Chỉ một túi bị sót cũng làm lệch số đếm của mọi robot phía sau. Máy phải tự xử lý các lỗi này ngay khi chạy, không dừng máy flow wrap và không cần người sắp xếp lại.", "Before": "Trước", "Operators load pouches into trays by hand": "Công nhân xếp túi vào tray bằng tay", "Speed tied to people, count errors at shift end": "Tốc độ phụ thuộc con người, sai số đếm cuối ca", "Format change by hand tools": "Đổi quy cách bằng dụng cụ cầm tay", "After": "Sau", "4 robots share 2 lines, 81–93 pouches/min each line": "4 robot chia nhau 2 line, 81–93 túi/phút mỗi line", "Self-correcting count, empty-tray tracking": "Số đếm tự hiệu chỉnh, theo dõi tray trống", "One-touch recipe change: servo + cylinders set the format": "Đổi recipe một chạm: servo + xi lanh tự chỉnh quy cách", "02 · Process flow": "02 · Luồng công nghệ", "From a random pouch to a counted tray.": "Từ một túi ngẫu nhiên đến một tray đếm đủ.", "Two pouch lines feed four robots; all four deliver into the same tray conveyor of the existing flow-wrapper, which the robots follow through its encoder.": "Hai line túi cấp cho bốn robot; cả bốn cùng thả vào băng tray của máy flow wrap có sẵn, robot bám theo băng này qua encoder của máy.", "Infeed belt 1": "Băng nạp 1", "Vision · FHV7": "Camera · FHV7", "X · Y · angle · OK/NG": "X · Y · góc · OK/NG", "sensor latches encoder": "cảm biến chốt encoder", "Tracking belt 1 · servo M3": "Băng tracking 1 · servo M3", "R1 picks set A · R3 picks set B": "R1 gắp bộ A · R3 gắp bộ B", "vacuum tool, 3 cups": "tool hút, 3 giác", "Infeed belt 2": "Băng nạp 2", "Tracking belt 2 · servo M4": "Băng tracking 2 · servo M4", "R2 picks set A · R4 picks set B": "R2 gắp bộ A · R4 gắp bộ B", "4 buffer funnels": "4 phễu buffer", "cylinder gate, Pack 2/3": "cửa xi lanh, Pack 2/3", "waits for its own tray": "chờ đúng tray của mình", "Tray conveyor → wrapper": "Băng tray → máy flow wrap", "encoder tracked · tray index 1–4": "bám encoder · tray đánh số 1–4", "width servo (size change)": "servo chỉnh khổ (đổi size)", "pouch stream, line 1": "dòng túi, line 1", "pouch stream, line 2": "dòng túi, line 2", "<b>See</b>A through-beam sensor latches the belt encoder at the pouch edge; the FHV7 camera returns position, angle and an OK/NG grade, sent to the robots over a TCP socket.": "<b>Nhận diện</b>Cảm biến thu-phát chốt giá trị encoder băng tại mép túi; camera FHV7 trả về vị trí, góc và kết quả OK/NG, gửi cho robot qua TCP socket.", "<b>Share</b>Each pouch gets a cyclic index. The upstream robot takes its set, the downstream robot gets the rest, and data for skipped pouches is handed over robot-to-robot.": "<b>Chia việc</b>Mỗi túi được đánh số theo vòng. Robot phía trước lấy bộ của mình, robot phía sau nhận phần còn lại, dữ liệu túi bị bỏ qua được chuyển từ robot này sang robot kia.", "<b>Deliver</b>A full set is dropped into a funnel; the funnel gate opens only when the tray with the right index reaches it, tracked by the wrapper's encoder.": "<b>Giao tray</b>Bộ túi đủ được thả vào phễu; cửa phễu chỉ mở khi tray mang đúng số thứ tự đi tới, vị trí tray lấy theo encoder của máy flow wrap.", "03 · Control architecture": "03 · Kiến trúc điều khiển", "One robot-integrated controller runs everything.": "Một bộ điều khiển tích hợp robot chạy toàn bộ hệ thống.", "An Omron NJ501-R runs the PLC logic, the motion axes and the V+ programs for all four robots, so the robots share variables and encoder data with the PLC directly — no robot-to-PLC handshake. Click any device.": "Omron NJ501-R chạy logic PLC, các trục motion và chương trình V+ của cả bốn robot, nên robot dùng chung biến và dữ liệu encoder với PLC trực tiếp — không cần bắt tay robot–PLC. Bấm vào từng thiết bị.", "ETHERNET/IP · 16-port switch": "ETHERNET/IP · switch 16 cổng", "SAFETY · STO / door locks / valves": "AN TOÀN · STO / khóa cửa / van", "MES / ERP client": "MES / ERP", "plant network": "mạng nhà máy", "FHV7 camera 1": "Camera FHV7 số 1", "FHV7 camera 2": "Camera FHV7 số 2", "PLC + motion + V+ robots": "PLC + motion + robot V+", "node 6 · safety I/O": "node 6 · I/O an toàn", "Sub-cabinet I/O": "I/O tủ phụ", "node 7 · field I/O": "node 7 · I/O hiện trường", "Main-cabinet I/O": "I/O tủ chính", "Controller · 192.168.3.9": "Bộ điều khiển · 192.168.3.9", "A single robot-integrated controller: PLC tasks, motion axes and the V+ tasks of all four robots share memory, encoders and latches.": "Một bộ điều khiển tích hợp robot: task PLC, trục motion và task V+ của cả bốn robot dùng chung bộ nhớ, encoder và latch.", "4 periodic/primary tasks": "4 task chu kỳ/chính", "30+ V+ tasks (pick, buffer, scan, socket)": "30+ task V+ (gắp, buffer, quét, socket)", "Encoder latch for every pouch and tray": "Chốt encoder cho từng túi và từng tray", "<i style=\"background:#e8590c\"></i>EtherCAT · nodes 5–14": "<i style=\"background:#e8590c\"></i>EtherCAT · node 5–14", "<i style=\"background:#14213d;height:2px\"></i>Safety over EtherCAT (FSoE)": "<i style=\"background:#14213d;height:2px\"></i>Safety qua EtherCAT (FSoE)", "04 · Engineering features": "04 · Điểm mạnh kỹ thuật", "What makes it work — straight from the code.": "Vì sao hệ thống chạy được — lấy thẳng từ code.", "Each feature below is backed by the PLC (ladder / structured text) or V+ robot programs running on site. Buttons marked ▶ set up the live simulation further down.": "Mỗi điểm dưới đây đều dựa trên chương trình PLC (ladder / structured text) hoặc chương trình robot V+ đang chạy thực tế. Nút có dấu ▶ sẽ dựng sẵn tình huống trong phần mô phỏng bên dưới.", "Vision-guided conveyor tracking": "Bám băng tải có camera dẫn đường", "Each robot defines its own belt frame and pick window on the tracking encoder. The pouch edge latches the encoder; the camera adds position and angle, so the robot intercepts a moving, randomly rotated pouch without stopping the belt. 93 pouches/min per line leaves about 1.3 s per pick for each robot.": "Mỗi robot có hệ tọa độ băng và vùng gắp riêng trên encoder tracking. Mép túi chốt encoder; camera bổ sung vị trí và góc, nên robot đón được túi đang chạy, xoay ngẫu nhiên mà không cần dừng băng. 93 túi/phút mỗi line nghĩa là mỗi robot có khoảng 1,3 s cho một lần gắp.", "Multi-pick tool, 3 TCPs": "Tool gắp nhiều túi, 3 TCP", "One tool, three vacuum cups, three tool offsets. The robot switches TOOL between picks and collects 2 or 3 pouches before a single trip to its funnel.": "Một tool, ba giác hút, ba offset tool. Robot đổi TOOL giữa các lần gắp và gom 2 hoặc 3 túi rồi mới bay sang phễu một lần.", "▶ Show Pack 3": "▶ Xem Pack 3", "Load sharing by cyclic index": "Chia tải theo số thứ tự vòng", "Pouches are numbered 1 … 2 × pack. The upstream robot takes the first set, the downstream robot the second. When R1 passes on a pouch, its encoder value and vision data are copied into R3's queue.": "Túi được đánh số 1 … 2 × pack. Robot phía trước lấy bộ đầu, robot phía sau lấy bộ thứ hai. Khi R1 để túi đi qua, giá trị encoder và dữ liệu camera của túi được chép sang hàng đợi của R3.", "▶ Watch the hand-off": "▶ Xem chuyển giao", "Self-correcting count": "Số đếm tự hiệu chỉnh", "If a pouch drops from a cup or leaves the window, the robot switches into a mode where it takes the next pouch regardless of index, and the queue is re-numbered so the downstream robot still receives complete sets. Before each set, R1 also checks whether R3's queue divides evenly into the pack size and, if not, adjusts — the upstream robot leaves an extra pouch for the robot that is short.": "Khi túi rơi khỏi giác hút hoặc trôi khỏi vùng gắp, robot chuyển sang chế độ lấy túi kế tiếp bất kể số thứ tự, và hàng đợi được đánh số lại để robot phía sau vẫn nhận đủ bộ. Trước mỗi bộ, R1 còn kiểm tra số túi của R3 có chia hết cho kích thước pack không; nếu không, robot phía trước chừa thêm một túi cho robot đang thiếu.", "▶ Drop a pouch at R1": "▶ Cho R1 rơi một túi", "Funnel waits for its own tray": "Phễu chờ đúng tray của mình", "Trays on the wrapper infeed carry index 1–4. A funnel opens its cylinder gate only when its tray is inside the window; a missed tray is flagged so the next one is not skipped. Gate open/close sensors time out to an alarm.": "Tray trên băng cấp máy flow wrap mang số 1–4. Phễu chỉ mở cửa xi lanh khi tray của nó vào đúng cửa sổ; tray bị lỡ được đánh dấu để tray sau không bị bỏ qua. Cảm biến đóng/mở cửa quá thời gian sẽ báo lỗi.", "▶ Watch the trays": "▶ Xem các tray", "One-touch size change": "Đổi size một chạm", "A recipe sets pack size and speed. The flow-wrap guide moves on a servo (245–280 mm) and four funnel cylinders switch between Pack 2 and Pack 3; sensors confirm every position before the robots may start.": "Recipe đặt kích thước pack và tốc độ. Thanh dẫn máy flow wrap chạy bằng servo (245–280 mm) và bốn xi lanh phễu chuyển giữa Pack 2 và Pack 3; cảm biến xác nhận từng vị trí trước khi cho robot chạy.", "▶ Change to Pack 3": "▶ Đổi sang Pack 3", "Per-cup vacuum monitoring": "Giám sát chân không từng giác", "Twelve analog pressure sensors (one per cup) are compared against recipe levels. A lost pouch is dropped into a reject chute; too many rejects in a row stop the robot with a clear alarm.": "Mười hai cảm biến áp suất analog (mỗi giác một cái) so sánh với mức đặt theo recipe. Túi rơi được thả vào máng loại; loại quá nhiều lần liên tiếp sẽ dừng robot kèm báo lỗi rõ ràng.", "Speed sync with the wrapper": "Đồng bộ tốc độ với máy flow wrap", "The cell measures trays per minute from the wrapper encoder and raises an alarm when it drifts from the recipe, before pouches start piling up.": "Máy đo số tray/phút từ encoder máy flow wrap và báo động khi lệch khỏi recipe, trước khi túi bắt đầu dồn ứ.", "Robots start themselves": "Robot tự khởi động", "From power-on the PLC resets errors, powers, calibrates and attaches each robot and launches its V+ tasks — a 7-step sequence that also recovers the cell after an E-stop.": "Từ lúc cấp điện, PLC reset lỗi, bật nguồn, calibrate, attach từng robot và chạy các task V+ — chuỗi 7 bước, cũng dùng để khôi phục máy sau E-stop.", "05 · Live logic simulation": "05 · Mô phỏng logic", "Break it and watch it recover.": "Gây lỗi và xem hệ thống tự phục hồi.", "A top-down model of the cell running the same rules as the robot programs: cyclic pouch indexing, set hand-off from the upstream to the downstream robot, compensation after a lost pouch and tray-index matching at the funnels. Inject a fault and follow the event log.": "Mô hình nhìn từ trên xuống, chạy theo đúng quy tắc của chương trình robot: đánh số túi theo vòng, chuyển giao bộ túi từ robot trước sang robot sau, bù sau khi mất túi và khớp số tray tại phễu. Hãy gây một lỗi và theo dõi nhật ký sự kiện.", "Line speed": "Tốc độ line", "81 /min": "81 /phút", "93 /min": "93 /phút", "Playback": "Tốc độ phát", "Pause": "Tạm dừng", "Inject a fault": "Gây lỗi", "Vacuum drop at R1": "R1 hụt chân không", "R3 misses a pouch": "R3 bỏ sót túi", "Vacuum drop at R2": "R2 hụt chân không", "R4 misses a pouch": "R4 bỏ sót túi", "<i style=\"background:#7d869c\"></i>not assigned yet": "<i style=\"background:#7d869c\"></i>chưa phân công", "pouches in": "túi vào", "picked": "đã gắp", "trays out (full)": "tray đầy ra máy", "empty trays": "tray trống", "vacuum rejects": "túi loại (chân không)", "trays / min": "tray / phút", "How to read it": "Cách đọc mô phỏng", "Pouches flow left → right. The number on each pouch is its cyclic index; colour shows which robot owns it.": "Túi chạy từ trái sang phải. Số trên túi là số thứ tự vòng; màu cho biết robot nào sở hữu túi.", "Trays carry an index 1–4: tray <b>n</b> is filled only by robot <b>Rn</b>'s funnel.": "Tray mang số 1–4: tray <b>n</b> chỉ được phễu của robot <b>Rn</b> thả túi vào.", "An upstream robot that loses a pouch takes the next one in its window (<b>+1</b>) and the downstream queue is re-indexed.": "Robot phía trước bị mất túi sẽ lấy túi kế tiếp trong vùng gắp của nó (<b>+1</b>) và hàng đợi phía sau được đánh số lại.", "Before every new set, R1 / R2 checks the downstream queue: (pouches in R3's hand + waiting for R3) MOD pack. If it is not zero, R1 lets one more pouch pass (<b>+1</b>) so R3 goes back to picking full sets in one cycle instead of carrying an odd pouch forever.": "Trước mỗi bộ mới, R1 / R2 kiểm tra hàng đợi phía sau: (túi trên tay R3 + túi đang chờ R3) MOD pack. Nếu khác 0, R1 để thêm một túi đi qua (<b>+1</b>) để R3 quay lại gắp đủ bộ trong một chu kỳ, không phải mang túi lẻ mãi.", "After dropping a set on the funnel shutter, a robot goes straight back to its wait point; it only waits if the shutter still holds the previous set.": "Thả bộ túi lên cửa phễu xong, robot về ngay điểm chờ; robot chỉ chờ khi cửa phễu vẫn còn giữ bộ trước.", "Simplified model: robot motion times are estimated, not taken from the controller.": "Mô hình đơn giản hóa: thời gian di chuyển của robot là ước tính, không lấy từ bộ điều khiển.", "06 · Safety": "06 · An toàn", "Safe by design, not by procedure.": "An toàn từ thiết kế, không chỉ từ quy trình.", "An NX-SL safety CPU on the same EtherCAT network monitors E-stops, guard-locked doors and contact-monitoring feedback, and switches off robots, servos, drives and air independently.": "Safety CPU NX-SL trên cùng mạng EtherCAT giám sát E-stop, cửa có khóa và phản hồi tiếp điểm, rồi ngắt robot, servo, biến tần và khí nén một cách độc lập.", "6 safety programs": "6 chương trình an toàn", "E-stop × 3, wired in series": "E-stop × 3, nối tiếp", "Guard-lock doors 1–4 · D4SL": "Cửa khóa 1–4 · D4SL", "Door-open request buttons": "Nút yêu cầu mở cửa", "Safety reset buttons": "Nút reset an toàn", "Servo / robot EDM feedback": "Phản hồi EDM servo / robot", "Safety valve feedback": "Phản hồi van an toàn", "STO robots R1–R4 (XUSR)": "STO robot R1–R4 (XUSR)", "Door lock release 1–4": "Mở khóa cửa 1–4", "STO servos M3 / M4": "STO servo M3 / M4", "STO infeed drives M1 / M2": "STO biến tần nạp M1 / M2", "Safety valves VP744 × 2": "Van an toàn VP744 × 2", "<b>Door-open request.</b> The operator presses a request button, the cell stops its robots through STO, and only then the guard lock of that door releases.": "<b>Yêu cầu mở cửa.</b> Người vận hành bấm nút yêu cầu, máy dừng robot qua STO, sau đó khóa của cửa đó mới được nhả.", "<b>Category stop on every actuator.</b> STO relays on each robot's XUSR circuit, STO on both tracking servos and both infeed drives.": "<b>Dừng an toàn trên mọi cơ cấu.</b> Relay STO trên mạch XUSR của từng robot, STO cho cả hai servo tracking và hai biến tần băng nạp.", "<b>Air is a hazard too.</b> Two SMC VP744 dual-residual-pressure valves dump the pneumatics; their feedback returns to the safety CPU.": "<b>Khí nén cũng là mối nguy.</b> Hai van SMC VP744 xả áp dư kép xả hết khí; phản hồi của van đưa về safety CPU.", "<b>Monitored.</b> External device monitoring (EDM) feedback from servos and robots, plus software joint-limit alarms for J1, J2, J4 of every robot.": "<b>Có giám sát.</b> Phản hồi EDM từ servo và robot, cùng cảnh báo giới hạn khớp bằng phần mềm cho J1, J2, J4 của từng robot.", "07 · Stack &amp; role": "07 · Công nghệ &amp; vai trò", "Tools and my role.": "Công nghệ và vai trò của tôi.", "Technology": "Công nghệ", "NJ501-R robot-integrated CPU": "CPU NJ501-R tích hợp robot", "V+ robot programming": "Lập trình robot V+", "Conveyor tracking": "Bám băng tải (conveyor tracking)", "My role · Automation engineer, end to end": "Vai trò · Kỹ sư tự động hóa, từ đầu đến cuối", "<b>Concept &amp; feasibility</b> — cell concept, cycle-time calculation and simulation, demo build and pick tests": "<b>Ý tưởng &amp; khả thi</b> — lên concept, tính toán chu kỳ và mô phỏng, dựng demo và thử gắp", "<b>Hardware</b> — device selection, coordination with the mechanical team, electrical cabinet design (62-sheet drawing set)": "<b>Phần cứng</b> — lựa chọn thiết bị, phối hợp với cơ khí, thiết kế tủ điện (bộ bản vẽ 62 trang)", "<b>All programming</b> — PLC (ladder / ST), V+ robot tasks for all four robots, conveyor tracking &amp; vision, HMI with 29 recipes": "<b>Toàn bộ lập trình</b> — PLC (ladder / ST), task robot V+ cho cả bốn robot, conveyor tracking &amp; camera, HMI 29 recipe", "<b>Safety</b> — safety concept and safety program: doors, E-stops, STO, safety valves": "<b>An toàn</b> — concept và chương trình an toàn: cửa, E-stop, STO, van an toàn", "<b>Integration</b> — communication with the customer's line and MES systems": "<b>Tích hợp</b> — giao tiếp với line và hệ thống MES của khách hàng", "<b>Handover</b> — design review &amp; approval documents, operation manual, basic programming training for the customer's engineers": "<b>Bàn giao</b> — tài liệu review &amp; phê duyệt, hướng dẫn vận hành, đào tạo lập trình cơ bản cho kỹ sư khách hàng", "Portfolio of <b style=\"color:var(--ink)\">Thắng LV</b>, automation engineer · Robotic pouch feeding cell · Downy 1 L · Data, figures and code excerpts from the delivered project. The simulation is an illustrative model of the control logic.": "Portfolio của <b style=\"color:var(--ink)\">Thắng LV</b>, kỹ sư tự động hóa · Máy cấp túi bằng robot · Downy 1 L · Số liệu, hình và đoạn code lấy từ dự án đã bàn giao. Phần mô phỏng là mô hình minh họa logic điều khiển.", "Play": "Chạy", "Line 1": "Line 1", "Tray conveyor · flow-wrap infeed  →": "Băng tray · cấp máy flow wrap  →", "tracking belt": "băng tracking", "EtherNet/IP · IT level": "EtherNet/IP · tầng IT", "Production counters, recipe ID and machine status are exchanged with the plant system; the PLC also reads the upstream line status before releasing pouches.": "Bộ đếm sản lượng, mã recipe và trạng thái máy được trao đổi với hệ thống nhà máy; PLC cũng đọc trạng thái line phía trước trước khi cho túi đi.", "Confirm recipe / batch ID": "Xác nhận recipe / mã lô", "Conveyor status from the line": "Trạng thái băng tải từ line", "Error ID of the cell": "Mã lỗi của máy", "EtherNet/IP · operator": "EtherNet/IP · vận hành", "Operator, technician and maintenance log-ins. Recipe selection triggers the automatic size change.": "Đăng nhập theo cấp vận hành, kỹ thuật và bảo trì. Chọn recipe sẽ kích hoạt đổi size tự động.", "29 recipes · Pack 2 / Pack 3": "29 recipe · Pack 2 / Pack 3", "Robot &amp; servo set-up pages": "Trang cài đặt robot &amp; servo", "IO maps, alarms, production info": "IO map, cảnh báo, thông tin sản xuất", "EtherNet/IP · vision line 1": "EtherNet/IP · camera line 1", "Hardware trigger from the pouch sensor; returns X, Y, angle, OK/NG and scene. NG pouches are not sent to the robots.": "Trigger cứng từ cảm biến túi; trả về X, Y, góc, OK/NG và scene. Túi NG không được gửi cho robot.", "Anti-noise filter on trigger": "Lọc nhiễu tín hiệu trigger", "NG-in-a-row alarm": "Cảnh báo NG liên tiếp", "Busy-time monitoring": "Giám sát thời gian bận", "EtherNet/IP · vision line 2": "EtherNet/IP · camera line 2", "Same as camera 1, for line 2.": "Giống camera 1, dùng cho line 2.", "Result sent to robots R2/R4 by TCP socket": "Kết quả gửi cho robot R2/R4 qua TCP socket", "EtherNet/IP · infeed belts": "EtherNet/IP · băng nạp", "Infeed belts that bring pouches from the filling line. Their STO input is driven by the safety CPU.": "Băng nạp đưa túi từ máy chiết rót tới. Ngõ STO của biến tần do safety CPU điều khiển.", "0.75 kW gear motors": "Động cơ giảm tốc 0,75 kW", "Speed set from the recipe": "Tốc độ đặt theo recipe", "EtherCAT + FSoE": "EtherCAT + FSoE", "Runs the safety program (door, robot, servo, inverter, valve). See section 06.": "Chạy chương trình an toàn (cửa, robot, servo, biến tần, van). Xem mục 06.", "8 safety inputs ×2": "8 ngõ vào an toàn ×2", "4 safety outputs ×5": "4 ngõ ra an toàn ×5", "EtherCAT remote I/O": "EtherCAT remote I/O", "Close to the machine: encoder inputs for tray tracking, 12 analog vacuum sensors, valve outputs for 12 cups and 16 tool cylinders.": "Đặt gần máy: ngõ vào encoder để bám tray, 12 cảm biến chân không analog, ngõ ra van cho 12 giác hút và 16 xi lanh tool.", "Pouch/tray trigger sensors": "Cảm biến trigger túi/tray", "Camera triggers, robot external I/O, light tower and buzzer, isolation-monitor and disconnect feedback.": "Trigger camera, I/O ngoài của robot, đèn tháp và còi, phản hồi giám sát cách điện và cầu dao.", "Camera trigger relays": "Relay trigger camera", "EtherCAT motion": "EtherCAT motion", "M3/M4 drive the two tracking belts that the robots pick from. A third axis sets the flow-wrap guide width during size change.": "M3/M4 chạy hai băng tracking mà robot gắp túi. Trục thứ ba chỉnh khổ thanh dẫn máy flow wrap khi đổi size.", "Safety STO + EDM": "STO an toàn + EDM", "EtherCAT robots": "EtherCAT robot", "Inverted 750 mm SCARA robots mounted on an overhead frame, each with a 3-cup vacuum tool and its own buffer funnel.": "Robot SCARA 750 mm lắp ngược trên khung phía trên, mỗi robot có tool hút 3 giác và phễu buffer riêng.", "Conveyor tracking on 2 encoders": "Bám băng tải trên 2 encoder", "Tool offsets for 3 cups": "Offset tool cho 3 giác", "STO via XUSR safety circuit": "STO qua mạch an toàn XUSR"};
+let LANG='en';try{const q=new URLSearchParams(location.search).get('lang');LANG=q==='vi'||q==='en'?q:(localStorage.getItem('pf_lang')||'en');}catch(e){}
+const T=s=>LANG==='vi'&&VI[s]?VI[s]:s;
+const I18N_SEL='h1,h2,h3,h4,p,li,.kicker,nav.toc a,.stats span,.steps div,.meta span,.feat button,.simbar .lab,.act,#playBtn,.robots-legend span,.legend span,footer .wrap,.chips span,.seg button,svg text,.detail .tag';
+function applyLang(root){(root||document).querySelectorAll(I18N_SEL).forEach(e=>{if(e.closest('pre')||e.closest('#simLog')||e.closest('#simStats'))return;
+  if(e.__en===undefined)e.__en=e.innerHTML.trim();const v=LANG==='vi'&&VI[e.__en]?VI[e.__en]:e.__en;if(e.innerHTML.trim()!==v)e.innerHTML=v;});}
+function setLang(l){LANG=l;try{localStorage.setItem('pf_lang',l);}catch(e){}document.documentElement.lang=l;applyLang();
+  document.querySelectorAll('#langBtn span').forEach(s=>s.classList.toggle('on',s.dataset.l===l));
+  if(typeof logDirty!=='undefined')logDirty=true;if(typeof hud==='function')hud();}
+/* ================= Architecture diagram ================= */
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const ARCH={
+ mes:{x:20,y:20,w:150,h:50,t:'MES / ERP client',s:'plant network',tag:'EtherNet/IP · IT level',d:'Production counters, recipe ID and machine status are exchanged with the plant system; the PLC also reads the upstream line status before releasing pouches.',l:['Confirm recipe / batch ID','Conveyor status from the line','Error ID of the cell']},
+ hmi:{x:190,y:20,w:150,h:50,t:'HMI NA5 15"',s:'192.168.3.10',tag:'EtherNet/IP · operator',d:'Operator, technician and maintenance log-ins. Recipe selection triggers the automatic size change.',l:['29 recipes · Pack 2 / Pack 3','Robot & servo set-up pages','IO maps, alarms, production info']},
+ cam1:{x:360,y:20,w:130,h:50,t:'FHV7 camera 1',s:'192.168.3.11',tag:'EtherNet/IP · vision line 1',d:'Hardware trigger from the pouch sensor; returns X, Y, angle, OK/NG and scene. NG pouches are not sent to the robots.',l:['Anti-noise filter on trigger','NG-in-a-row alarm','Busy-time monitoring']},
+ cam2:{x:505,y:20,w:130,h:50,t:'FHV7 camera 2',s:'192.168.3.12',tag:'EtherNet/IP · vision line 2',d:'Same as camera 1, for line 2.',l:['Result sent to robots R2/R4 by TCP socket']},
+ vfd:{x:650,y:20,w:190,h:50,t:'2 × PowerFlex 525',s:'.13 / .14 · M1, M2',tag:'EtherNet/IP · infeed belts',d:'Infeed belts that bring pouches from the filling line. Their STO input is driven by the safety CPU.',l:['0.75 kW gear motors','Speed set from the recipe']},
+ nj:{x:330,y:150,w:200,h:64,t:'NJ501-R400',s:'PLC + motion + V+ robots',tag:'Controller · 192.168.3.9',d:'A single robot-integrated controller: PLC tasks, motion axes and the V+ tasks of all four robots share memory, encoders and latches.',l:['4 periodic/primary tasks','30+ V+ tasks (pick, buffer, scan, socket)','Encoder latch for every pouch and tray']},
+ safe:{x:20,y:300,w:150,h:64,t:'Safety CPU NX-SL',s:'node 6 · safety I/O',tag:'EtherCAT + FSoE',d:'Runs the safety program (door, robot, servo, inverter, valve). See section 06.',l:['8 safety inputs ×2','4 safety outputs ×5']},
+ sub:{x:185,y:300,w:150,h:64,t:'Sub-cabinet I/O',s:'node 7 · field I/O',tag:'EtherCAT remote I/O',d:'Close to the machine: encoder inputs for tray tracking, 12 analog vacuum sensors, valve outputs for 12 cups and 16 tool cylinders.',l:['NX-EC0222 encoder','NX-AD4608 ±10 V × 2','Pouch/tray trigger sensors']},
+ main:{x:350,y:300,w:150,h:64,t:'Main-cabinet I/O',s:'node 8 · DI / DO',tag:'EtherCAT remote I/O',d:'Camera triggers, robot external I/O, light tower and buzzer, isolation-monitor and disconnect feedback.',l:['NX-ID5142 / NX-OD5256','Camera trigger relays']},
+ servo:{x:515,y:300,w:150,h:64,t:'3 × Servo 1S',s:'nodes 5 · 9 · 10',tag:'EtherCAT motion',d:'M3/M4 drive the two tracking belts that the robots pick from. A third axis sets the flow-wrap guide width during size change.',l:['R88D-1SN08H-ECT 750 W','MC_Home / MC_MoveAbsolute','Safety STO + EDM']},
+ rob:{x:680,y:300,w:160,h:64,t:'4 × i4-750H INV',s:'nodes 11 – 14',tag:'EtherCAT robots',d:'Inverted 750 mm SCARA robots mounted on an overhead frame, each with a 3-cup vacuum tool and its own buffer funnel.',l:['Conveyor tracking on 2 encoders','Tool offsets for 3 cups','STO via XUSR safety circuit']},
+};
+const svg=document.getElementById('archSvg');
+// buses
+el('path',{class:'bus eip',d:'M95 70V110H745V70 M265 70V110 M425 70V110 M570 70V110 M430 110V150'},svg);
+el('path',{class:'bus ecat',d:'M430 214V260H760V300 M95 260V300 M260 260V300 M425 260V300 M590 260V300 M95 260H430'},svg);
+el('path',{d:'M95 364V400H760V364',stroke:'#14213d','stroke-width':1.6,'stroke-dasharray':'5 4',fill:'none'},svg);
+el('text',{class:'lbl',x:610,y:104,fill:'#2f6fde'},svg).textContent='ETHERNET/IP · 16-port switch';
+el('text',{class:'lbl',x:610,y:254,fill:'#e8590c'},svg).textContent='ETHERCAT · hub GX-JC06';
+el('text',{class:'lbl',x:300,y:420,fill:'#14213d'},svg).textContent='SAFETY · STO / door locks / valves';
+const nodes={};
+for(const k in ARCH){const n=ARCH[k];const g=el('g',{class:'n',tabindex:0,role:'button','aria-label':n.t},svg);
+  el('rect',{x:n.x,y:n.y,width:n.w,height:n.h,rx:8},g);
+  el('text',{x:n.x+12,y:n.y+22},g).textContent=n.t;el('text',{class:'sm',x:n.x+12,y:n.y+40},g).textContent=n.s;
+  g.addEventListener('click',()=>showArch(k));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showArch(k);}});nodes[k]=g;}
+function showArch(k){const n=ARCH[k];for(const j in nodes)nodes[j].classList.toggle('on',j===k);
+  document.getElementById('archDetail').innerHTML=`<div class="tag">${n.tag}</div><h3>${n.t}</h3><p>${n.d}</p><ul>${n.l.map(x=>`<li>${x}</li>`).join('')}</ul>`;applyLang(document.getElementById('archDetail'));}
+showArch('nj');
+
+/* ================= Safety diagram ================= */
+const ss=document.getElementById('safeSvg');
+const ins=['E-stop × 3, wired in series','Guard-lock doors 1–4 · D4SL','Door-open request buttons','Safety reset buttons','Servo / robot EDM feedback','Safety valve feedback'];
+const outs=['STO robots R1–R4 (XUSR)','Door lock release 1–4','STO servos M3 / M4','STO infeed drives M1 / M2','Safety valves VP744 × 2'];
+el('rect',{x:300,y:150,width:160,height:120,rx:12,fill:'#14213d'},ss);
+const tt=el('text',{x:380,y:200,'text-anchor':'middle',fill:'#fff','font-weight':'700','font-size':'17'},ss);tt.textContent='NX-SL';tt.setAttribute('style','fill:#fff');
+const t2=el('text',{x:380,y:224,'text-anchor':'middle','font-size':'12.5'},ss);t2.textContent='safety CPU · FSoE';t2.setAttribute('style','fill:#c9d3ea');
+const t3=el('text',{x:380,y:246,'text-anchor':'middle','font-size':'12.5'},ss);t3.textContent='6 safety programs';t3.setAttribute('style','fill:#c9d3ea');
+ins.forEach((s,i)=>{const y=30+i*66;el('rect',{x:14,y,width:230,height:46,rx:8,fill:'#fff',stroke:'#14213d'},ss);const t=el('text',{x:26,y:y+28,'font-size':'13'},ss);t.textContent=s;el('path',{d:`M244 ${y+23}C275 ${y+23} 270 210 298 210`,stroke:'#14213d','stroke-width':1.4,fill:'none'},ss);});
+outs.forEach((s,i)=>{const y=40+i*76;el('rect',{x:516,y,width:230,height:46,rx:8,fill:'#fde5d6',stroke:'#e8590c'},ss);const t=el('text',{x:528,y:y+28,'font-size':'13'},ss);t.textContent=s;el('path',{d:`M462 210C490 210 486 ${y+23} 514 ${y+23}`,stroke:'#e8590c','stroke-width':1.6,fill:'none'},ss);});
+
+/* ================= Feature cards ================= */
+const FEATS=[
+ {big:1,t:'Vision-guided conveyor tracking',p:'Each robot defines its own belt frame and pick window on the tracking encoder. The pouch edge latches the encoder; the camera adds position and angle, so the robot intercepts a moving, randomly rotated pouch without stopping the belt. 93 pouches/min per line leaves about 1.3 s per pick for each robot.',c:'DEFBELT %r1_b1 = r1_gbelt, r1_pick_en_id, 32, r1_belt.scale\nWINDOW %r1_b1 = r1_front, r1_end, stop, 1\nr1_dis.pick = WINDOW(%r1_b1:r1_pick, 0, 1)'},
+ {t:'Multi-pick tool, 3 TCPs',p:'One tool, three vacuum cups, three tool offsets. The robot switches TOOL between picks and collects 2 or 3 pouches before a single trip to its funnel.',c:'SET r1_tool2 = TRANS(26.053, 0.307, 270, 0, 0, 0)\nTOOL r1_tool2\nAPPROS %r1_b1:r1_pick, 35\nMOVES %r1_b1:r1_pick',sim:'pack3',btn:'▶ Show Pack 3'},
+ {t:'Load sharing by cyclic index',p:'Pouches are numbered 1 … 2 × pack. The upstream robot takes the first set, the downstream robot the second. When R1 passes on a pouch, its encoder value and vision data are copied into R3\'s queue.',c:'r3_encoder[r3_part.num+1] = r1_encoder[1]\nr3_fh.x[r3_part.num+1]    = r1_fh.x[1]\nr3_co_index[r3_part.num+1] = r1_co_index[1]',sim:'reset',btn:'▶ Watch the hand-off'},
+ {big:1,t:'Self-correcting count',p:'If a pouch drops from a cup or leaves the window, the robot switches into a mode where it takes the next pouch regardless of index, and the queue is re-numbered so the downstream robot still receives complete sets. Before each set, R1 also checks whether R3\'s queue divides evenly into the pack size and, if not, adjusts — the upstream robot leaves an extra pouch for the robot that is short.',c:'total_r3  = r3_counter_bag + r3_part.num\ndetect_r3 = total_r3 MOD pick_skip   <span class="c">; R3 short of a set?</span>\nIF (detect_r3 <> 0) AND (r1_co_index[1] == 3) THEN\n    r1_mode_rb_temp = TRUE           <span class="c">; re-balance</span>',sim:'drop',btn:'▶ Drop a pouch at R1'},
+ {t:'Funnel waits for its own tray',p:'Trays on the wrapper infeed carry index 1–4. A funnel opens its cylinder gate only when its tray is inside the window; a missed tray is flagged so the next one is not skipped. Gate open/close sensors time out to an alarm.',c:'IF (r1_buff_dis < -350) AND (r1_co_index_t[1] == 1) THEN\n    SIGNAL r1_buff_xilanh      <span class="c">; open gate</span>\n    WHILE NOT SIG(buff_ss_open_1) DO ...',sim:'reset',btn:'▶ Watch the trays'},
+ {t:'One-touch size change',p:'A recipe sets pack size and speed. The flow-wrap guide moves on a servo (245–280 mm) and four funnel cylinders switch between Pack 2 and Pack 3; sensors confirm every position before the robots may start.',c:'Real_Move_Servo_Size_Change_Position :=\n    (Real_HMI_Distance_FW - 245) * 36/35 + 21;\n<span class="c">// Bit_Xilinder_Size_Change_Buffer = TRUE → PACK 2</span>',sim:'pack3',btn:'▶ Change to Pack 3'},
+ {t:'Per-cup vacuum monitoring',p:'Twelve analog pressure sensors (one per cup) are compared against recipe levels. A lost pouch is dropped into a reject chute; too many rejects in a row stop the robot with a clear alarm.',c:'IF WDL_Vacuum_SS_RB1_1 < WAJ_Vacuum_RB1_Level_Tool1 THEN\n    RB1_Vacuum_Count := RB1_Vacuum_Count + 1;\nEND_IF;'},
+ {t:'Speed sync with the wrapper',p:'The cell measures trays per minute from the wrapper encoder and raises an alarm when it drifts from the recipe, before pouches start piling up.',c:'IF ABS(WAJ_Tray_Per_Min - WDL_Current_Tray_Per_Minute/10)\n   > WAJ_TRAY_LIMIT_RANGE THEN\n    BDL_Alarm_Speed_TRAY_NOT_SYNC := TRUE;'},
+ {t:'Robots start themselves',p:'From power-on the PLC resets errors, powers, calibrates and attaches each robot and launches its V+ tasks — a 7-step sequence that also recovers the cell after an E-stop.',c:'RC_Reset → RC_EnablePower → RC_Calibrate\n→ ATTACH → RC_ExecVpPrgTask(\'a.init_m\')'},
+];
+const fe=document.getElementById('feats');
+FEATS.forEach((f,i)=>{const d=document.createElement('article');d.className='feat'+(f.big?' big':'');
+  d.innerHTML=`<div class="no">${String(i+1).padStart(2,'0')}</div><h3>${f.t}</h3><p>${f.p}</p><pre>${f.c}</pre>${f.sim?`<button type="button" data-sim="${f.sim}">${f.btn}</button>`:''}`;fe.appendChild(d);});
+fe.addEventListener('click',e=>{const b=e.target.closest('button[data-sim]');if(!b)return;const a=b.dataset.sim;
+  document.getElementById('sim').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  if(a==='pack3')setPack(3);else if(a==='reset'){setPack(SIM.K);}else if(a==='drop'){setPack(2);setTimeout(()=>inject('drop',0),2500);}
+  setPlaying(true);});
+
+/* ================= Simulation ================= */
+const cv=document.getElementById('simCanvas'),cx=cv.getContext('2d');
+const COL=['#1f9d6b','#2f6fde','#c2367a','#8a5cd6'];
+const VP=420;           // pouch belt speed mm/s
+const TRAY_PITCH=520;
+const SIM={K:2,rate:93,ts:.5,play:true};
+let W;               // world state
+const LINES=[{name:'Line 1',y:430,cam:-1235,start:-1950,A:0,B:2},{name:'Line 2',y:-430,cam:-270,start:-1000,A:1,B:3}];
+const RB=[{id:0,name:'R1',x:0,by:215,line:0},{id:1,name:'R2',x:965,by:-215,line:1},{id:2,name:'R3',x:1360,by:215,line:0},{id:3,name:'R4',x:2285,by:-215,line:1}];
+const END=3150, WIN_UP=350, WIN_DN=600;
+function reset(){
+  W={t:0,pouches:[],trays:[],nextId:1,seq:[0,0],spawnT:[0,.35],trayT:0,trayIdx:0,
+     ln:LINES.map(()=>({owner:'A',cnt:0,extra:[0,0],idx:0})),
+     robots:RB.map(r=>({...r,state:'idle',tx:r.x+150,ty:r.by*1.3,held:[],from:null,to:null,t0:0,dur:0,target:null,fail:0,miss:0,need:0})),
+     buf:RB.map(r=>({x:r.x+250,full:false,items:[]})),
+     st:{in:0,picked:0,trays:0,empty:0,lost:0,rejected:0},log:[],falls:[],recent:[]};
+  // warm up so the cell is already in steady state, then start counting
+  for(let i=0;i<120*14;i++)step(1/120);
+  W.st={in:0,picked:0,trays:0,empty:0,lost:0,rejected:0};W.t0=W.t;W.log=[];
+  logMsg(`Recipe <b>Pack ${SIM.K}</b> · ${SIM.rate} pouches/min per line · target ${2*SIM.rate/SIM.K|0} trays/min`,`Recipe <b>Pack ${SIM.K}</b> · ${SIM.rate} túi/phút mỗi line · mục tiêu ${2*SIM.rate/SIM.K|0} tray/phút`);
+}
+function logMsg(s,v){const t=W?W.t-(W.t0||0):0;const h=`<span style="color:#8e9ab8">${t.toFixed(1).padStart(5,' ')}s</span> `;W.log.unshift({en:h+s,vi:h+(v||s)});if(W.log.length>60)W.log.pop();logDirty=true;}
+let logDirty=true;
+const trayRate=()=>2*SIM.rate/SIM.K/60;   // trays per s
+const VT=()=>TRAY_PITCH*trayRate();
+function assign(p){const L=W.ln[p.line],ln=LINES[p.line];
+  if(L.extra[0]>0){L.extra[0]--;p.owner=ln.A;p.extra=true;}
+  else{
+    // as in rb1_1l_2_n: before R1/R2 starts a new set it checks the downstream robot's
+    // queue (in hand + waiting on the belt). If it does not divide by the pack size,
+    // the upstream robot lets one more pouch pass so the downstream robot is back to full sets.
+    if(L.owner==='A'&&L.cnt===0){const B=W.robots[ln.B];
+      const q=B.held.length+W.pouches.filter(c=>c.st==='belt'&&c.owner===ln.B).length;const d=q%SIM.K;
+      if(d!==0){p.owner=ln.B;p.extra=true;L.idx=L.idx%(2*SIM.K)+1;p.idx=L.idx;
+        logMsg(`<b>${RB[ln.A].name}</b> checks ${RB[ln.B].name}: ${q} pouches MOD ${SIM.K} = ${d} → lets pouch ${p.idx} pass to <b>${RB[ln.B].name}</b> (+1)`,`<b>${RB[ln.A].name}</b> kiểm tra ${RB[ln.B].name}: ${q} túi MOD ${SIM.K} = ${d} → chừa túi ${p.idx} cho <b>${RB[ln.B].name}</b> (+1)`);return;}}
+    p.owner=L.owner==='A'?ln.A:ln.B;L.cnt++;if(L.cnt>=SIM.K){L.cnt=0;L.owner=L.owner==='A'?'B':'A';}}
+  L.idx=L.idx%(2*SIM.K)+1;p.idx=L.idx;
+}
+function lostBy(r,p,why,whyVi){const L=W.ln[r.line],ln=LINES[r.line];const role=ln.A===r.id?0:1;
+  const A=RB[ln.A],B=RB[ln.B];
+  if(role===0){
+    // upstream robot lost a pouch: it takes the next pouch in its window regardless of index (mode_rb);
+    // the downstream robot is then short and the MOD check at R1/R2 rebalances it
+    let q=null;for(const c of W.pouches){if(c.st==='belt'&&c.line===r.line&&c.owner===B.id&&!c.claimed&&c.x>=A.x-WIN_UP&&c.x<=A.x+WIN_DN-150){if(!q||c.x>q.x)q=c;}}
+    if(q){q.owner=A.id;q.extra=true;logMsg(`${why} <b>${A.name}</b> takes pouch ${q.idx} of ${B.name}'s set (+1)`,`${whyVi} <b>${A.name}</b> lấy túi ${q.idx} trong bộ của ${B.name} (+1)`);}
+    else{L.extra[0]++;logMsg(`${why} <b>${A.name}</b> claims the next pouch (+1)`,`${whyVi} <b>${A.name}</b> lấy túi kế tiếp (+1)`);}
+  }else{
+    logMsg(`${why} <b>${B.name}</b> now has an odd count → waits for <b>${A.name}</b>'s MOD check`,`${whyVi} <b>${B.name}</b> đang lẻ túi → chờ <b>${A.name}</b> kiểm tra MOD`);
+  }
+}
+
+const ease=u=>u<.5?2*u*u:1-2*(1-u)*(1-u);
+function moveTime(ax,ay,bx,by){return .14+Math.hypot(bx-ax,by-ay)/2600;}
+function step(dt){
+  W.t+=dt;const K=SIM.K;
+  // spawn pouches
+  LINES.forEach((ln,i)=>{W.spawnT[i]-=dt;if(W.spawnT[i]<=0){W.spawnT[i]=60/SIM.rate*(0.88+Math.random()*.24);
+    W.pouches.push({id:W.nextId++,line:i,x:ln.start,y:ln.y+(Math.random()-.5)*80,a:(Math.random()-.5)*0.9,st:'belt',owner:-1,seen:false});W.st.in++;}});
+  // spawn trays
+  W.trayT-=dt;if(W.trayT<=0){W.trayT+=1/trayRate();W.trayIdx=W.trayIdx%4+1;W.trays.push({x:-1300,idx:W.trayIdx,items:[],filled:false,checked:false});}
+  // move belt items
+  for(const p of W.pouches){if(p.st==='belt'){p.x+=VP*dt;
+      if(!p.seen&&p.x>=LINES[p.line].cam){p.seen=true;p.flash=.25;}
+      if(p.owner===-1&&p.x>=RB[LINES[p.line].A].x-WIN_UP-60)assign(p);
+      if(p.x>END){p.st='gone';W.st.lost++;logMsg(`Pouch ${p.idx} of ${LINES[p.line].name} reached the belt end → recirculation`,`Túi ${p.idx} của ${LINES[p.line].name} tới cuối băng → quay vòng lại`);}}
+    if(p.flash)p.flash=Math.max(0,p.flash-dt);}
+  const vt=VT();
+  for(const tr of W.trays){tr.x+=vt*dt;}
+  W.trays=W.trays.filter(t=>{if(t.x>END+300){if(t.filled)W.st.trays++;else W.st.empty++;return false;}return true;});
+  // funnel / tray matching
+  W.buf.forEach((b,i)=>{for(const tr of W.trays){if(tr.idx!==i+1||tr.checked)continue;
+      if(tr.x>=b.x-20){tr.checked=true;
+        if(b.full){tr.filled=true;tr.items=b.items;b.items.forEach((p,j)=>{p.st='tray';p.tray=tr;p.ox=(j-(b.items.length-1)/2)*120;});b.items=[];b.full=false;b.flash=.3;}
+        else{logMsg(`Tray ${tr.idx} passed funnel ${RB[i].name} empty → flagged for the next one`,`Tray ${tr.idx} qua phễu ${RB[i].name} còn trống → đánh dấu cho tray sau`);}}}});
+  // pouches that left their robot's pick window unpicked
+  for(const p of W.pouches){if(p.st==='belt'&&p.owner>=0&&!p.claimed&&p.x>RB[p.owner].x+WIN_DN){const r=W.robots[p.owner];p.owner=-2;p.counted=true;lostBy(r,p,`Pouch ${p.idx} left ${r.name}'s window ·`,`Túi ${p.idx} trôi khỏi vùng gắp của ${r.name} ·`);}}
+  // robots
+  for(const r of W.robots)robotStep(r,dt,K);
+  // falls
+  for(const f of W.falls){f.t+=dt;}W.falls=W.falls.filter(f=>f.t<.8);
+  W.pouches=W.pouches.filter(p=>p.st!=='gone'&&!(p.st==='tray'&&p.tray.x>END+300));
+}
+function robotStep(r,dt,K){
+  const L=LINES[r.line];
+  if(r.state==='move'||r.state==='toBuf'){const u=Math.min(1,(W.t-r.t0)/r.dur);
+    let tx=r.target&&r.state==='move'?r.target.x:r.to.x, ty=r.target&&r.state==='move'?r.target.y:r.to.y;
+    r.tx=r.from.x+(tx-r.from.x)*ease(u);r.ty=r.from.y+(ty-r.from.y)*ease(u);
+    if(u>=1){ if(r.state==='move'){r.state='pick';r.t0=W.t;r.dur=.12;} else {r.state='waitBuf';}}
+    r.held.forEach((p,j)=>{p.x=r.tx+cupOff(j,K).x;p.y=r.ty+cupOff(j,K).y;});return;}
+  if(r.state==='toHome'){const u=Math.min(1,(W.t-r.t0)/r.dur);r.tx=r.from.x+(r.to.x-r.from.x)*ease(u);r.ty=r.from.y+(r.to.y-r.from.y)*ease(u);if(u>=1)r.state='idle';
+    // a pouch may become available on the way home
+    if(u<1&&W.pouches.some(p=>p.st==='belt'&&p.owner===r.id&&!p.claimed&&p.x>=r.x-WIN_UP&&p.x<=r.x+WIN_DN))r.state='idle';else return;}
+  if(r.state==='pick'){const p=r.target;r.tx=p.x;r.ty=p.y;
+    if(W.t-r.t0>=r.dur){
+      if(r.fail>0){r.fail--;p.st='fall';W.falls.push({x:p.x,y:p.y,t:0,to:{x:r.x-150,y:L.y+(L.y>0?260:-260)},p});W.st.rejected++;p.st='gone';
+        lostBy(r,p,`Vacuum lost on ${r.name} cup ${r.held.length+1} → pouch to reject chute ·`,`${r.name} hụt chân không ở giác ${r.held.length+1} → túi vào máng loại ·`);}
+      else{p.st='held';r.held.push(p);W.st.picked++;}
+      r.target=null;r.state=r.held.length>=K?'goBuf':'idle';}
+    r.held.forEach((q,j)=>{q.x=r.tx+cupOff(j,K).x;q.y=r.ty+cupOff(j,K).y;});return;}
+  if(r.state==='goBuf'){const b=W.buf[r.id];r.from={x:r.tx,y:r.ty};r.to={x:b.x,y:0};r.t0=W.t;r.dur=moveTime(r.tx,r.ty,b.x,0)+.05;r.state='toBuf';return;}
+  if(r.state==='waitBuf'){const b=W.buf[r.id];if(!b.full){b.items=r.held;b.full=true;r.held.forEach((p,j)=>{p.st='buffer';p.x=b.x+(j-(K-1)/2)*80;p.y=0;});r.held=[];r.state='idle';b.flash=.2;}return;}
+  // idle: look for owned pouch in window, most downstream first
+  let best=null;
+  for(const p of W.pouches){if(p.st!=='belt'||p.owner!==r.id||p.claimed)continue;
+    if(p.x<r.x-WIN_UP||p.x>r.x+WIN_DN)continue;if(!best||p.x>best.x)best=p;}
+  // pouches of mine that already left the window are lost
+  if(!best){const hx=r.x-120,hy=L.y;if(Math.hypot(r.tx-hx,r.ty-hy)>8){r.from={x:r.tx,y:r.ty};r.to={x:hx,y:hy};r.t0=W.t;r.dur=moveTime(r.tx,r.ty,hx,hy);r.state='toHome';}return;}
+  if(r.miss>0){r.miss--;best.claimed=true;best.owner=-2;best.counted=true;lostBy(r,best,`<b>${r.name}</b> skips pouch ${best.idx} (out of reach) ·`,`<b>${r.name}</b> bỏ sót túi ${best.idx} (ngoài tầm với) ·`);return;}
+  const T=moveTime(r.tx,r.ty,best.x,best.y);const px=best.x+VP*T;
+  if(px>r.x+WIN_DN){best.claimed=true;best.owner=-2;best.counted=true;lostBy(r,best,`Pouch ${best.idx} cannot be reached by ${r.name} ·`,`${r.name} không với tới túi ${best.idx} ·`);return;}
+  best.claimed=true;best.by=r.id;best.byT=W.t;r.target=best;r.from={x:r.tx,y:r.ty};r.t0=W.t;r.dur=T;r.state='move';
+}
+function cupOff(j,K){return {x:0,y:-(j-1)*95};}
+/* ---------- drawing ---------- */
+let S=1,OX=0,OY=0;
+function fit(){const w=cv.clientWidth||1100;const h=Math.round(w*0.31);const dpr=Math.min(devicePixelRatio||1,2);cv.width=w*dpr;cv.height=h*dpr;
+  S=Math.min(w/(END+2150),h/1560)*dpr;OX=(2050)*S;OY=cv.height/2;}
+const X=x=>OX+x*S,Y=y=>OY-y*S;
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h);}
+function draw(){
+  const w=cv.width,h=cv.height,dpr=Math.min(devicePixelRatio||1,2);cx.clearRect(0,0,w,h);
+  cx.font=`${12*dpr}px Inter,sans-serif`;
+  // belts
+  LINES.forEach((ln,i)=>{cx.fillStyle='#1b2742';cx.fillRect(X(ln.start),Y(ln.y+170),(END-ln.start)*S,340*S);
+    cx.strokeStyle='rgba(255,255,255,.06)';cx.lineWidth=1*dpr;const off=(W.t*VP)%120;
+    for(let x=ln.start+off;x<END;x+=120){cx.beginPath();cx.moveTo(X(x),Y(ln.y+170));cx.lineTo(X(x),Y(ln.y-170));cx.stroke();}
+    cx.fillStyle='#8e9ab8';cx.textAlign='right';cx.fillText(`${ln.name} · ${T('tracking belt')} ${i?'M4':'M3'}`,X(END)-6*dpr,Y(ln.y+(ln.y>0?185:-200)));cx.textAlign='left';
+    // camera
+    cx.fillStyle='rgba(255,179,138,.13)';cx.fillRect(X(ln.cam-130),Y(ln.y+170),260*S,340*S);
+    cx.fillStyle='#ffb38a';rr(X(ln.cam)-9*dpr,Y(ln.y+(ln.y>0?230:-230))-9*dpr,18*dpr,18*dpr,4*dpr);cx.fill();
+    cx.fillText('FHV7',X(ln.cam)+14*dpr,Y(ln.y+(ln.y>0?225:-235))+4*dpr);});
+  // pick windows
+  RB.forEach(r=>{const ln=LINES[r.line];cx.strokeStyle=COL[r.id]+'88';cx.setLineDash([6*dpr,5*dpr]);cx.lineWidth=1.5*dpr;
+    cx.strokeRect(X(r.x-WIN_UP),Y(ln.y+165),(WIN_UP+WIN_DN)*S,330*S);cx.setLineDash([]);});
+  // tray conveyor
+  cx.fillStyle='#202d4d';cx.fillRect(X(-1300),Y(150),(END+1600)*S,300*S);
+  cx.fillStyle='#8e9ab8';cx.fillText(T('Tray conveyor · flow-wrap infeed  →'),X(-1290),Y(-170)+8*dpr);
+  for(const tr of W.trays){const c=COL[tr.idx-1];cx.strokeStyle=c;cx.lineWidth=2*dpr;cx.fillStyle=tr.filled?c+'33':'rgba(255,255,255,.03)';
+    rr(X(tr.x-200),Y(115),400*S,230*S,6*dpr);cx.fill();cx.stroke();
+    cx.fillStyle=c;cx.font=`700 ${11*dpr}px Inter,sans-serif`;cx.fillText(String(tr.idx),X(tr.x-190),Y(-95));
+    if(tr.checked&&!tr.filled){cx.strokeStyle='#ff6b6b';cx.beginPath();cx.moveTo(X(tr.x-60),Y(40));cx.lineTo(X(tr.x+60),Y(-40));cx.moveTo(X(tr.x+60),Y(40));cx.lineTo(X(tr.x-60),Y(-40));cx.stroke();}}
+  cx.font=`${12*dpr}px Inter,sans-serif`;
+  // funnels
+  W.buf.forEach((b,i)=>{cx.fillStyle=b.full?COL[i]+'55':'rgba(255,255,255,.08)';cx.strokeStyle=COL[i];cx.lineWidth=2*dpr;
+    rr(X(b.x-150),Y(130),300*S,260*S,8*dpr);cx.fill();cx.stroke();
+    if(b.flash){b.flash=Math.max(0,b.flash-.016);cx.fillStyle=`rgba(255,255,255,${b.flash*2})`;cx.fill();}});
+  // reject chutes
+  RB.forEach(r=>{const ln=LINES[r.line];const y=ln.y+(ln.y>0?260:-260);cx.fillStyle='#3a1f2b';rr(X(r.x-260),Y(y+60),220*S,120*S,6*dpr);cx.fill();});
+  // pouches
+  const pts=[...W.pouches].sort((a,b)=>(a.st==='held')-(b.st==='held'));
+  for(const p of pts){if(p.st==='gone')continue;let x=p.x,y=p.y,a=p.a;
+    if(p.st==='tray'){x=p.tray.x+p.ox;y=0;a=Math.PI/2*0;}
+    if(p.st==='buffer'){a=0;}
+    if(p.st==='held'){a=0;}
+    const c=p.owner>=0?COL[p.owner]:(p.owner===-2?'#ff6b6b':'#7d869c');
+    cx.save();cx.translate(X(x),Y(y));cx.rotate(-a);cx.fillStyle=c;cx.globalAlpha=p.st==='buffer'?.85:1;
+    rr(-95*S,-60*S,190*S,120*S,10*S);cx.fill();cx.globalAlpha=1;
+    if(p.idx&&(p.st==='belt'||p.st==='held')){cx.fillStyle='#fff';cx.font=`700 ${10.5*dpr}px Inter,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText((p.extra?'+':'')+p.idx,0,1);cx.textAlign='left';cx.textBaseline='alphabetic';}
+    if(p.flash){cx.strokeStyle='#ffb38a';cx.lineWidth=3*dpr;cx.strokeRect(-110*S,-75*S,220*S,150*S);}
+    cx.restore();}
+  for(const f of W.falls){const u=f.t/.8;const x=f.x+(f.to.x-f.x)*u,y=f.y+(f.to.y-f.y)*u;cx.globalAlpha=1-u*.6;cx.fillStyle='#ff6b6b';cx.save();cx.translate(X(x),Y(y));cx.rotate(u*4);rr(-95*S,-60*S,190*S,120*S,10*S);cx.fill();cx.restore();cx.globalAlpha=1;}
+  // robots (inverted SCARA from above)
+  for(const r of W.robots){drawRobot(r,dpr);}
+}
+function drawRobot(r,dpr){const L1=400,L2=350;const bx=r.x,by=r.by;let dx=r.tx-bx,dy=r.ty-by;let d=Math.hypot(dx,dy);const md=L1+L2-5;if(d>md){dx*=md/d;dy*=md/d;d=md;}
+  const a=Math.atan2(dy,dx);const c=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d))));const s=r.line===0?1:-1;const th=a+s*c;
+  const ex=bx+L1*Math.cos(th),ey=by+L1*Math.sin(th);const col=COL[r.id];
+  cx.lineCap='round';cx.strokeStyle='rgba(0,0,0,.35)';cx.lineWidth=95*S;cx.beginPath();cx.moveTo(X(bx)+6*dpr,Y(by)+6*dpr);cx.lineTo(X(ex)+6*dpr,Y(ey)+6*dpr);cx.lineTo(X(r.tx)+6*dpr,Y(r.ty)+6*dpr);cx.stroke();
+  cx.strokeStyle='#dfe4ee';cx.lineWidth=95*S;cx.beginPath();cx.moveTo(X(bx),Y(by));cx.lineTo(X(ex),Y(ey));cx.stroke();
+  cx.strokeStyle='#c4cbda';cx.lineWidth=75*S;cx.beginPath();cx.moveTo(X(ex),Y(ey));cx.lineTo(X(r.tx),Y(r.ty));cx.stroke();
+  cx.fillStyle=col;cx.beginPath();cx.arc(X(bx),Y(by),70*S,0,7);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(X(ex),Y(ey),30*S,0,7);cx.fill();
+  // tool with 3 cups
+  cx.fillStyle='#14213d';cx.strokeStyle=col;cx.lineWidth=2*dpr;rr(X(r.tx)-55*S,Y(r.ty)-150*S,110*S,300*S,10*S);cx.fill();cx.stroke();
+  for(let j=0;j<3;j++){const on=j<r.held.length;cx.fillStyle=on?col:'#3a4766';cx.beginPath();cx.arc(X(r.tx),Y(r.ty)+(j-1)*95*S,26*S,0,7);cx.fill();}
+  cx.fillStyle='#fff';cx.font=`700 ${12*dpr}px Inter,sans-serif`;cx.fillText(r.name,X(bx)-9*dpr,Y(by)+4*dpr);
+}
+/* ---------- HUD ---------- */
+function hud(){const s=W.st,el=document.getElementById('simStats');const tm=Math.max(W.t-W.t0,1)/60;
+  const rows=[[s.in,'pouches in'],[s.picked,'picked'],[s.trays,'trays out (full)'],[s.empty,'empty trays'],[s.rejected,'vacuum rejects'],[(s.trays/tm).toFixed(0),'trays / min']];
+  el.innerHTML=rows.map(([a,b])=>`<div><strong>${a}</strong><span>${T(b)}</span></div>`).join('');
+  if(logDirty){document.getElementById('simLog').innerHTML=W.log.map(l=>`<div>${l[LANG]}</div>`).join('');logDirty=false;}}
+/* ---------- controls ---------- */
+function segSet(id,v){[...document.getElementById(id).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(v)));}
+function setPack(k){const changed=k!==SIM.K;SIM.K=k;segSet('packSeg',k);
+  if(changed)toast(`Size change → Pack ${k}: funnel cylinders switched, wrapper guide servo repositioned`,`Đổi size → Pack ${k}: xi lanh phễu đã chuyển, servo thanh dẫn đã về vị trí`);reset();}
+function setPlaying(p){SIM.play=p;const b=document.getElementById('playBtn');b.__en=p?'Pause':'Play';b.textContent=T(b.__en);}
+document.getElementById('packSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPack(+b.dataset.v);});
+document.getElementById('rateSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SIM.rate=+b.dataset.v;segSet('rateSeg',SIM.rate);reset();});
+document.getElementById('tSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SIM.ts=+b.dataset.v;segSet('tSeg',SIM.ts);});
+document.getElementById('playBtn').onclick=()=>setPlaying(!SIM.play);
+function inject(kind,rid){const r=W.robots[rid];if(kind==='drop'){r.fail++;toast(`Next pick of ${r.name} will lose vacuum`,`Lần gắp tới của ${r.name} sẽ hụt chân không`);}else{r.miss++;toast(`${r.name} will miss its next pouch`,`${r.name} sẽ bỏ sót túi kế tiếp`);}setPlaying(true);}
+document.getElementById('dropR1').onclick=()=>inject('drop',0);
+document.getElementById('dropR2').onclick=()=>inject('drop',1);
+document.getElementById('missR3').onclick=()=>inject('miss',2);
+document.getElementById('missR4').onclick=()=>inject('miss',3);
+let toastT=0;function toast(m,v){const t=document.getElementById('toast');t.textContent=LANG==='vi'&&v?v:m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);}
+/* ---------- loop ---------- */
+reset();fit();addEventListener('resize',fit);
+let last=performance.now(),hudT=0,visible=true;
+new IntersectionObserver(es=>{visible=es[0].isIntersecting;},{threshold:0}).observe(cv);
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(SIM.play&&visible){let rem=dt*SIM.ts;while(rem>0){const h=Math.min(rem,1/120);step(h);rem-=h;}}
+  if(visible)draw();hudT+=dt;if(hudT>.25){hudT=0;hud();}}
+
+requestAnimationFrame(loop);
+
+
+
+document.getElementById('langBtn').onclick=()=>setLang(LANG==='en'?'vi':'en');
+setLang(LANG);
+/* TOC highlight */
+const links=[...document.querySelectorAll('nav.toc a')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));});},{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('section[id]').forEach(s=>io.observe(s));
+}
+</script>
+</body>
+</html>
