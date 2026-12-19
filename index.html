@@ -90,6 +90,9 @@ h2{font-size:clamp(30px,4vw,44px);font-weight:800;margin-bottom:18px;max-width:2
 .mini strong{display:block;font:800 30px/1 var(--disp);margin-bottom:4px}
 .mini span{font-size:13px;color:var(--soft);line-height:1.35;display:block}
 .soon{margin-top:16px;font:600 13px var(--mono);color:var(--soft)}
+.card.wide{grid-column:1/-1}
+.card.wide ul{max-width:72ch}
+.card.feature + .card{margin-top:12px}
 @media (max-width:900px){.cards{grid-template-columns:1fr}.card.feature{grid-template-columns:1fr;gap:20px}}
 
 /* Cách làm việc */
@@ -198,7 +201,26 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
         </div>
       </article>
 
-      <article class="card">
+      <!-- Dự án nổi bật: có trang case study riêng -->
+      <article class="card feature">
+        <div>
+          <div class="where"><span lang="en">AJINOMOTO VIETNAM · BIEN HOA · 2024</span><span lang="vi">AJINOMOTO VIỆT NAM · BIÊN HÒA · 2024</span></div>
+          <h3 lang="en">Robotic carton packing cell</h3>
+          <h3 lang="vi">Cell robot đóng thùng tự động</h3>
+          <p lang="en">Two inverted SCARA robots stack 454 g AJI-NO-MOTO® pouches into cartons — four per pick, forty per carton. Metal, vision, weight and date-code checks reject bad pouches and cartons automatically, and every carton is tracked by ID from the robot to the sealer.</p>
+          <p lang="vi">Hai robot SCARA treo ngược xếp túi bột ngọt AJI-NO-MOTO® 454 g vào thùng — 4 túi mỗi lần gắp, 40 túi mỗi thùng. Các trạm dò kim loại, camera, cân và kiểm tra date code tự động loại túi và thùng lỗi; mỗi thùng được theo dõi bằng ID từ robot tới máy dán thùng.</p>
+          <div class="chips"><span>Omron NJ501-R</span><span>V+</span><span>FHV7 vision</span><span>1S servo grouping</span><span>NX safety</span><span>NA5 HMI</span></div>
+          <a class="btn primary" href="ajinomoto-bien-hoa.html"><span lang="en">Open the interactive case study</span><span lang="vi">Xem case study tương tác</span> →</a>
+        </div>
+        <div class="mini">
+          <div><strong>2</strong><span lang="en">robots, 4 pouches / pick</span><span lang="vi">robot, 4 túi / lần gắp</span></div>
+          <div><strong>40</strong><span lang="en">pouches / carton</span><span lang="vi">túi / thùng</span></div>
+          <div><strong>−8%</strong><span lang="en">downtime</span><span lang="vi">thời gian dừng máy</span></div>
+          <div><strong>−60%</strong><span lang="en">operating cost</span><span lang="vi">chi phí vận hành</span></div>
+        </div>
+      </article>
+
+      <article class="card wide">
         <div class="where"><span lang="en">AJINOMOTO · LONG THANH · 04–10/2022</span><span lang="vi">AJINOMOTO · LONG THÀNH · 04–10/2022</span></div>
         <h3 lang="en">Pouch handling machine</h3>
         <h3 lang="vi">Máy gắp và xếp túi</h3>
@@ -219,26 +241,6 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
         <div class="soon"><span lang="en">Case study coming soon</span><span lang="vi">Case study đang cập nhật</span></div>
       </article>
 
-      <article class="card">
-        <div class="where"><span lang="en">AJINOMOTO · BIEN HOA · 01–11/2024</span><span lang="vi">AJINOMOTO · BIÊN HÒA · 01–11/2024</span></div>
-        <h3 lang="en">Auto cartoning system</h3>
-        <h3 lang="vi">Hệ thống đóng thùng tự động</h3>
-        <ul lang="en">
-          <li>Designed the logic flowchart and system simulation; programmed the safety controller.</li>
-          <li>Detected and rejected defective pouches with the vision system.</li>
-          <li>Taught robot pick-and-place; wrote documentation and trained operators.</li>
-        </ul>
-        <ul lang="vi">
-          <li>Thiết kế lưu đồ logic và mô phỏng hệ thống; lập trình bộ điều khiển an toàn.</li>
-          <li>Phát hiện và loại túi lỗi bằng camera.</li>
-          <li>Dạy robot gắp – đặt; viết tài liệu và đào tạo công nhân vận hành.</li>
-        </ul>
-        <div class="result">
-          <div><b>−8%</b> <span lang="en">downtime</span><span lang="vi">thời gian dừng máy</span></div>
-          <div><b>−60%</b> <span lang="en">operating cost</span><span lang="vi">chi phí vận hành</span></div>
-        </div>
-        <div class="soon"><span lang="en">Case study coming soon</span><span lang="vi">Case study đang cập nhật</span></div>
-      </article>
     </div>
   </div>
 </section>

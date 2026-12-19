@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robotic Carton Packing Cell – Ajinomoto Bien Hoa</title>
+<meta name="claude:search" content="Engineering portfolio case study by Thắng LV of a robotic carton packing line at Ajinomoto Vietnam's Bien Hoa factory: two inverted Omron i4-650H SCARA robots pick 454 g MSG pouches four at a time from servo grouping conveyors and stack 40 pouches per carton, with metal detection, vision checks, carton ID tracking, sealing, weighing and rejection. Includes process flow, control architecture, engineering features from the real code, a live 2D logic simulation, safety and role. English and Vietnamese. Light technical-paper layout, navy ink with orange highlights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+
+/* One light theme: an engineering case-study printed on drafting paper. */
+:root{color-scheme:light;--bg:#f6f4ef;--paper:#fffdf8;--ink:#14213d;--soft:#55607a;--rule:#d9d4c7;--accent:#e8590c;--accent-soft:#fde5d6;--r1:#1f9d6b;--r2:#2f6fde;--r3:#c2367a;--r4:#8a5cd6;--disp:"Inter Tight",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--disp);line-height:1.12;margin:0;letter-spacing:-.01em}
+p{margin:0 0 1em}
+a{color:var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+section{padding:88px 0;border-top:1px solid var(--rule)}
+.kicker{font:600 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+h2{font-size:clamp(30px,4vw,44px);font-weight:800;margin-bottom:18px;max-width:20ch}
+.lede{font-size:19px;color:var(--soft);max-width:62ch}
+code,.mono{font-family:var(--mono);font-size:.86em}
+
+
+.hero{padding:72px 0 64px;border-top:0;background:radial-gradient(circle at 85% 20%,#fde5d6 0,transparent 42%),linear-gradient(transparent 31px,rgba(20,33,61,.05) 32px) 0 0/32px 32px,linear-gradient(90deg,transparent 31px,rgba(20,33,61,.05) 32px) 0 0/32px 32px}
+.hero h1{font-size:clamp(40px,6.4vw,76px);font-weight:800;max-width:16ch;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 26px;font:500 14px var(--mono);color:var(--soft)}
+.hero .lede{margin-top:22px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:44px;border:1px solid var(--ink);background:var(--paper)}
+.stats div{padding:20px 22px;border-right:1px solid var(--rule)}
+.stats div:last-child{border-right:0}
+.stats strong{display:block;font:800 clamp(30px,3.6vw,44px)/1 var(--disp);letter-spacing:-.02em}
+.stats span{font-size:14px;color:var(--soft)}
+@media (max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(2){border-right:0}.stats div:nth-child(-n+2){border-bottom:1px solid var(--rule)}}
+nav.toc{position:sticky;top:0;z-index:20;background:rgba(246,244,239,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.toc a{flex:none;padding:8px 12px;border-radius:6px;font:600 14px var(--body);color:var(--soft);text-decoration:none}
+nav.toc a:hover,nav.toc a.on{background:var(--ink);color:#fff}
+#langBtn{margin-left:auto;flex:none;display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;background:#fff;gap:2px}
+#langBtn span{padding:5px 11px;border-radius:999px;font:700 13px var(--mono);color:var(--soft)}
+#langBtn span.on{background:var(--ink);color:#fff}
+
+
+.two{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:start}
+@media (max-width:900px){.two{grid-template-columns:1fr;gap:28px}}
+.before-after{display:grid;gap:14px}
+.ba{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:18px 20px}
+.ba h3{font-size:17px;margin-bottom:8px}
+.ba ul{margin:0;padding-left:20px;color:var(--soft)}
+.ba.after{border-color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+
+
+.flow-svg{width:100%;height:auto;display:block;margin-top:34px;background:var(--paper);border:1px solid var(--rule);border-radius:12px}
+.flow-svg .box{fill:#fff;stroke:var(--ink);stroke-width:1.5}
+.flow-svg .hl{fill:var(--accent-soft);stroke:var(--accent)}
+.flow-svg text{font-family:var(--body);fill:var(--ink)}
+.flow-svg .t{font:700 15px var(--disp)}
+.flow-svg .s{font-size:12.5px;fill:var(--soft)}
+.flow-svg .arrow{stroke:var(--ink);stroke-width:2;fill:none;marker-end:url(#ah)}
+.flow-svg .dots{stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:0 22;fill:none;animation:march 1.2s linear infinite}
+@keyframes march{to{stroke-dashoffset:-22}}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+.steps div{border-left:3px solid var(--accent);padding:2px 0 2px 14px;font-size:15.5px;color:var(--soft)}
+.steps b{display:block;color:var(--ink);font-family:var(--disp);font-size:16px;margin-bottom:2px}
+@media (max-width:800px){.steps{grid-template-columns:1fr}}
+
+
+.arch{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;margin-top:30px;align-items:start}
+@media (max-width:980px){.arch{grid-template-columns:1fr}}
+.arch svg{width:100%;height:auto;background:var(--paper);border:1px solid var(--rule);border-radius:12px;display:block}
+.arch .n rect{fill:#fff;stroke:var(--ink);stroke-width:1.4;transition:fill .15s}
+.arch .n{cursor:pointer;outline:none}
+.arch .n:hover rect,.arch .n:focus-visible rect{fill:var(--accent-soft)}
+.arch .n.on rect{fill:var(--ink)}
+.arch .n.on text{fill:#fff}
+.arch .n text{font:600 12.5px var(--body);fill:var(--ink);pointer-events:none}
+.arch .n text.sm{font:400 11px var(--mono);fill:var(--soft)}
+.arch .n.on text.sm{fill:#c9d3ea}
+.arch .bus{stroke-width:3;fill:none}
+.arch .eip{stroke:#2f6fde}
+.arch .ecat{stroke:var(--accent)}
+.arch .lbl{font:700 12px var(--mono);letter-spacing:.05em}
+.detail{background:var(--paper);border:1px solid var(--ink);border-radius:12px;padding:20px 22px;box-shadow:4px 4px 0 var(--ink);position:sticky;top:76px}
+.detail h3{font-size:20px;margin-bottom:4px}
+.detail .tag{font:600 12px var(--mono);color:var(--accent);margin-bottom:12px}
+.detail p{font-size:15.5px;color:var(--soft);margin:0 0 .7em}
+.detail ul{margin:0;padding-left:18px;font-size:15px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font:500 13px var(--mono);color:var(--soft)}
+.legend i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}
+
+
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
+@media (max-width:980px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.feats{grid-template-columns:1fr}}
+.feat{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:22px 22px 18px;display:flex;flex-direction:column}
+.feat.big{grid-column:span 2;border-color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+@media (max-width:640px){.feat.big{grid-column:auto}}
+.feat .no{font:700 13px var(--mono);color:var(--accent)}
+.feat h3{font-size:21px;margin:6px 0 10px}
+.feat p{font-size:15.5px;color:var(--soft)}
+.feat pre{margin:auto 0 12px;padding:10px 12px;background:#14213d;color:#e8ecf5;border-radius:8px;font:400 12px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word}
+.feat pre .c{color:#ffb38a}
+.feat button{align-self:flex-start;border:1px solid var(--ink);background:#fff;border-radius:6px;padding:8px 12px;font-weight:600;font-size:14px;min-height:40px}
+.feat button:hover{background:var(--ink);color:#fff}
+.feat svg{width:100%;height:auto;margin:4px 0 14px}
+
+
+.simwrap{margin-top:30px;background:#10192e;border-radius:14px;padding:16px;color:#e8ecf5}
+.simbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid #3a4766;border-radius:8px;overflow:hidden}
+.seg button{background:transparent;border:0;border-right:1px solid #3a4766;padding:8px 12px;min-height:40px;font-weight:600;font-size:14px;color:#cfd7ea}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.simbar .lab{font:600 12px var(--mono);color:#8e9ab8;letter-spacing:.05em;text-transform:uppercase;margin-right:2px}
+.act{background:#fff;color:#14213d;border:0;border-radius:8px;padding:9px 14px;font-weight:700;font-size:14px;min-height:40px}
+.act.warn{background:#ffd5bf}
+.act:disabled{opacity:.5;cursor:default}
+#simCanvas{display:block;width:100%;height:auto;background:#0b1326;border-radius:10px;touch-action:none}
+.simstats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:#263252;border-radius:10px;overflow:hidden;margin-top:12px}
+.simstats div{background:#151f38;padding:10px 12px}
+.simstats strong{display:block;font:800 24px/1.1 var(--disp);font-variant-numeric:tabular-nums}
+.simstats span{font-size:12.5px;color:#9aa6c4}
+@media (max-width:800px){.simstats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.simlow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+@media (max-width:800px){.simlow{grid-template-columns:1fr}}
+.simlog{background:#151f38;border-radius:10px;padding:12px 14px;height:178px;overflow-y:auto;font:400 13px/1.5 var(--mono)}
+.simlog div{padding:2px 0;border-bottom:1px dashed #263252}
+.simlog b{color:#ffb38a;font-weight:600}
+.simnote{background:#151f38;border-radius:10px;padding:12px 16px;font-size:14px;color:#c7cfe3}
+.simnote h4{margin:0 0 6px;font:700 14px var(--disp);color:#fff}
+.simnote ul{margin:0;padding-left:18px}
+.robots-legend{display:flex;gap:14px;flex-wrap:wrap;font:600 13px var(--body)}
+.robots-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 14px;border-radius:8px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+
+
+.safety{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;margin-top:30px;align-items:start}
+@media (max-width:980px){.safety{grid-template-columns:1fr}}
+.safety svg{width:100%;height:auto;background:var(--paper);border:1px solid var(--rule);border-radius:12px}
+.safety svg text{font-family:var(--body);fill:var(--ink)}
+.safety ol{margin:0;padding-left:20px}
+.safety li{margin-bottom:10px;color:var(--soft);font-size:15.5px}
+.safety li b{color:var(--ink)}
+
+
+.stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:30px}
+@media (max-width:820px){.stack{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{border:1px solid var(--ink);border-radius:999px;padding:6px 12px;font:500 14px var(--body);background:#fff}
+.scope li{margin-bottom:8px}
+footer{padding:36px 0 60px;border-top:1px solid var(--rule);color:var(--soft);font-size:14px}
+
+#langBtn{margin-left:auto;flex:none;display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;background:#fff;gap:2px}
+#langBtn span{padding:5px 11px;border-radius:999px;font:700 13px var(--mono);color:var(--soft)}
+#langBtn span.on{background:var(--ink);color:#fff}
+.flow-svg .rj{fill:#ffe1e1;stroke:#c0392b}
+.qual{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.qual div{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;font-size:15px;color:var(--soft)}
+.qual b{display:block;color:var(--ink);font-family:var(--disp);font-size:16px;margin-bottom:3px}
+@media (max-width:800px){.qual{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.seq{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+@media (max-width:800px){.seq{grid-template-columns:1fr}}
+.seq ol{margin:0;padding-left:22px;font-size:15px;color:var(--soft)}
+.seq ol li{margin:4px 0}
+.seq h4{margin:0 0 6px;font:700 15px var(--disp)}
+.arch .n text.sm{font-size:10px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="meta"><span>Thắng LV · Automation Engineer</span><span>CASE STUDY · 2023–2024</span><span>Ajinomoto Vietnam · Bien Hoa factory</span><span>Line 2 · Auto pouch cartoning</span></div>
+    <h1>Two robots, four pouches a pick, <em>forty to a carton</em>.</h1>
+    <p class="lede">A robotic cartoning line for 454 g AJI-NO-MOTO® MSG pouches. Pouches from the filler are metal-checked and vision-checked, grouped by servo conveyors, and stacked into cartons by two inverted SCARA robots — every carton carries an OK/NG identity all the way to the sealer and the reject lane.</p>
+    <div class="stats">
+      <div><strong>2</strong><span>Omron i4-650H, inverted</span></div>
+      <div><strong>4</strong><span>pouches per pick</span></div>
+      <div><strong>40</strong><span>pouches per carton · 10 placements</span></div>
+      <div><strong>24</strong><span>motor drives on one controller</span></div>
+    </div>
+  </div>
+</header>
+<nav class="toc" aria-label="Sections"><div class="wrap">
+  <a href="index.html" style="color:var(--accent)">← Home</a><a href="#problem">Problem</a><a href="#flow">Process flow</a><a href="#arch">Control architecture</a><a href="#features">Engineering features</a><a href="#sim">Live logic simulation</a><a href="#safety">Safety</a><a href="#stack">Stack &amp; role</a>
+  <button type="button" id="langBtn" aria-label="Switch language / Đổi ngôn ngữ"><span data-l="en" class="on">EN</span><span data-l="vi">VI</span></button>
+</div></nav>
+
+<section id="problem"><div class="wrap two">
+  <div>
+    <div class="kicker">01 · The problem</div>
+    <h2>Heavy cartons, food safety, no miscounts.</h2>
+    <p class="lede">Each carton holds 40 pouches of MSG, about 18 kg. Packing them by hand is tiring, slow to scale and hard to audit — and a food line cannot let a short or contaminated carton out of the door.</p>
+    <p>The line had to automate stacking, prove that every carton is complete, and keep the existing manual packing line as a fallback that operators can switch to safely.</p>
+  </div>
+  <div class="before-after">
+    <div class="ba"><h3>Before</h3><ul><li>Operators lift and stack every pouch by hand</li><li>Carton count and completeness checked by eye</li><li>No link between a bad pouch and its carton</li></ul></div>
+    <div class="ba after"><h3>After</h3><ul><li>Two robots stack 4 pouches per move, 10 moves per carton</li><li>Metal, vision, weight and date-code gates with automatic reject</li><li>Each carton tracked by ID from robot to sealer; manual line kept as backup</li></ul></div>
+  </div>
+</div></section>
+
+<section id="flow"><div class="wrap">
+  <div class="kicker">02 · Process flow</div>
+  <h2>From the filler to a sealed, weighed carton.</h2>
+  <p class="lede">One pouch stream from the filling machine is checked, split into two robot lines, grouped by servo conveyors and stacked into cartons that are then settled, sealed, weighed and verified.</p>
+  <svg class="flow-svg" viewBox="0 0 1140 360" role="img" aria-label="Process flow from filler to sealed carton">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14213d"/></marker></defs>
+    <rect class="box" x="16" y="140" width="130" height="78" rx="8"/><text class="t" x="28" y="168">Filler</text><text class="s" x="28" y="190">shutters 1 · 2</text><text class="s" x="28" y="206">manual / auto route</text>
+    <rect class="box" x="170" y="140" width="150" height="78" rx="8"/><text class="t" x="182" y="168">Vibrating + incline</text><text class="s" x="182" y="190">belts M2, M3</text><text class="s" x="182" y="206">spread the pouches</text>
+    <rect class="box rj" x="344" y="140" width="140" height="78" rx="8"/><text class="t" x="356" y="168">Metal detector</text><text class="s" x="356" y="190">2-cylinder reject</text><text class="s" x="356" y="206">pouch-level</text>
+    <rect class="box hl" x="520" y="40" width="190" height="78" rx="8"/><text class="t" x="532" y="68">Line 1 · FHV7 camera</text><text class="s" x="532" y="90">OK/NG judge + reject</text><text class="s" x="532" y="106">servo group conveyor M13</text>
+    <rect class="box hl" x="520" y="240" width="190" height="78" rx="8"/><text class="t" x="532" y="268">Line 2 · FHV7 camera</text><text class="s" x="532" y="290">OK/NG judge + reject</text><text class="s" x="532" y="306">servo group conveyor M19</text>
+    <rect class="box" x="740" y="40" width="150" height="78" rx="8"/><text class="t" x="752" y="68">Robot 1</text><text class="s" x="752" y="90">4 pouches / pick</text><text class="s" x="752" y="106">10 places / carton</text>
+    <rect class="box" x="740" y="240" width="150" height="78" rx="8"/><text class="t" x="752" y="268">Robot 2</text><text class="s" x="752" y="290">4 pouches / pick</text><text class="s" x="752" y="306">10 places / carton</text>
+    <rect class="box" x="920" y="140" width="200" height="78" rx="8"/><text class="t" x="932" y="168">Carton out → seal</text><text class="s" x="932" y="190">own vibrator · sealer · weigh</text><text class="s" x="932" y="206">NG → manual rework table</text>
+    <path class="arrow" d="M146 179H166"/><path class="arrow" d="M320 179H340"/>
+    <path class="arrow" d="M484 179C502 179 500 80 516 79"/><path class="arrow" d="M484 179C502 179 500 278 516 279"/>
+    <path class="arrow" d="M710 79H736"/><path class="arrow" d="M710 279H736"/>
+    <path class="arrow" d="M890 79C908 79 906 170 916 172"/><path class="arrow" d="M890 279C908 279 906 190 916 188"/>
+    <text class="s" x="760" y="150">cartons in: chain conveyors</text><text class="s" x="760" y="166">+ cylinders open the flaps</text>
+    <path class="dots" d="M30 340H1110"/>
+  </svg>
+  <div class="qual">
+    <div><b>Metal</b>Detector on the pouch belt drives a two-cylinder kicker; the robot lines only see clean pouches.</div>
+    <div><b>Vision</b>An FHV7 camera on each line judges every pouch; NG results are matched to the pouch by timing and kicked off.</div>
+    <div><b>Weight</b>A checkweigher after the sealer catches any carton that is short or overweight.</div>
+    <div><b>Date code</b>A camera confirms the printed date / barcode on the carton before it leaves.</div>
+  </div>
+</div></section>
+
+<section id="arch"><div class="wrap">
+  <div class="kicker">03 · Control architecture</div>
+  <h2>One controller for robots, servos and 24 drives.</h2>
+  <p class="lede">An Omron NJ501-R robot-integrated controller runs the PLC logic, the two servo grouping axes and the V+ programs of both robots. Remote I/O, safety and analog vacuum sensing hang off the same EtherCAT network. Click any device.</p>
+  <div class="arch">
+    <svg id="archSvg" viewBox="0 0 860 440" aria-label="Control architecture diagram"></svg>
+    <aside class="detail" id="archDetail" aria-live="polite"></aside>
+  </div>
+  <div class="legend"><span><i style="background:#2f6fde"></i>EtherNet/IP</span><span><i style="background:#e8590c"></i>EtherCAT</span><span><i style="background:#14213d;height:2px"></i>Hard-wired drives &amp; safety</span></div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <div class="kicker">04 · Engineering features</div>
+  <h2>What makes it work — straight from the code.</h2>
+  <p class="lede">Each feature is taken from the PLC (ladder / structured text), the V+ robot programs or the operating procedure delivered with the line. Buttons marked ▶ set up the live simulation further down.</p>
+  <div class="feats" id="feats"></div>
+</div></section>
+
+<section id="sim"><div class="wrap">
+  <div class="kicker">05 · Live logic simulation</div>
+  <h2>Follow a carton from empty to sealed.</h2>
+  <p class="lede">A top-down model of the line with the same rules as the programs: pouch-level rejects, servo grouping, 4-pouch picks into 10 carton positions, vacuum checks before placing, and an OK/NG identity that follows each carton to the reject lane. Inject a fault and watch where it ends up.</p>
+  <div class="simwrap">
+    <div class="simbar">
+      <span><span class="lab">Filler speed</span> <span class="seg" id="rateSeg"><button type="button" data-v="40" aria-pressed="false">40 /min</button><button type="button" data-v="60" aria-pressed="true">60 /min</button><button type="button" data-v="80" aria-pressed="false">80 /min</button></span></span>
+      <span><span class="lab">Playback</span> <span class="seg" id="tSeg"><button type="button" data-v="1" aria-pressed="true">1×</button><button type="button" data-v="3" aria-pressed="false">3×</button><button type="button" data-v="8" aria-pressed="false">8×</button></span></span>
+      <button type="button" class="act" id="playBtn">Pause</button>
+    </div>
+    <div class="simbar">
+      <span class="lab">Inject a fault</span>
+      <button type="button" class="act warn" id="fMetal">Metal in a pouch</button>
+      <button type="button" class="act warn" id="fCam">Camera NG · line 2</button>
+      <button type="button" class="act warn" id="fPick">Vacuum lost at pick · R1</button>
+      <button type="button" class="act warn" id="fPlace">Vacuum lost before place · R2</button>
+      <button type="button" class="act warn" id="fStop">Stop R1 (carton change)</button>
+    </div>
+    <div style="position:relative"><canvas id="simCanvas" width="1100" height="400" aria-label="Top view simulation of the cartoning line"></canvas><div class="toast" id="toast"></div></div>
+    <div class="simstats" id="simStats"></div>
+    <div class="simlow">
+      <div class="simlog" id="simLog" aria-live="polite"></div>
+      <div class="simnote"><h4>How to read it</h4><ul>
+        <li>Laid out like the real line: pouches enter from the right; line 1 / R1 at the bottom, line 2 / R2 at the top. Grey = unchecked, white = passed metal &amp; vision, red = rejected.</li>
+        <li>The servo group belt stands still until a pouch reaches its head, then moves exactly one pouch width — four indexes make a group for the robot.</li>
+        <li>Empty cartons come along the supply chain and split to each robot, travelling the same direction as the pouches. Each carton shows <b>n / 10</b> placements.</li>
+        <li>Full carton (ID = OK): its own vibrator, then conveyor 29 down to the sealer, weigher and date check. Vacuum lost before placing (ID = NG): leaves at once, no vibration, up conveyor 29 to the manual line and rotary table — never through the sealer.</li>
+        <li>When one robot stops, the line keeps feeding the other robot.</li>
+        <li>Illustrative timing: filler speed and robot motion times are estimates, not measured values.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="safety"><div class="wrap">
+  <div class="kicker">06 · Safety</div>
+  <h2>Zoned E-stops, locked doors, clear procedures.</h2>
+  <p class="lede">A safety CPU on the EtherCAT network monitors six E-stops and four door switches across the cell, the pneumatic area and the carton vibrators. Start-up and stop follow written, HMI-guided sequences.</p>
+  <div class="safety">
+    <svg id="safeSvg" viewBox="0 0 760 430" role="img" aria-label="Safety architecture: inputs to safety CPU to outputs"></svg>
+    <div>
+      <div class="seq">
+        <div><h4>Start-up · downstream first</h4><ol><li>Carton sealer group</li><li>Carton buffer group</li><li>Carton supply group</li><li>Robot group</li><li>Pouch supply group</li></ol></div>
+        <div><h4>Stop · upstream first</h4><ol><li>Pouch supply group</li><li>Robot group</li><li>Carton supply group</li><li>Carton buffer group</li><li>Carton sealer group</li></ol></div>
+      </div>
+      <p style="margin-top:16px;font-size:15.5px;color:var(--soft)">Before every start the HMI walks the operator through a checklist — air pressure, checkweigher, sealer, metal detector running, each conveyor cleared and confirmed — and 34 interlock alarms (time-outs on every cylinder, sensor and drive) stop the line with a pop-up and buzzer.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="stack"><div class="wrap">
+  <div class="kicker">07 · Stack &amp; role</div>
+  <h2>Tools and my role.</h2>
+  <div class="stack">
+    <div>
+      <h3 style="font-size:19px;margin-bottom:14px">Technology</h3>
+      <div class="chips">
+        <span>Omron Sysmac Studio</span><span>NJ501-R robot-integrated CPU</span><span>V+ robot programming</span><span>Ladder &amp; Structured Text</span><span>NX safety · FBD</span><span>NA5 HMI · VB.NET</span><span>FHV7 smart camera</span><span>1S servo · MC_MoveAbsolute</span><span>EtherCAT</span><span>EtherNet/IP</span><span>Mitsubishi FR-D700 drives</span><span>Analog vacuum sensing</span>
+      </div>
+    </div>
+    <div>
+      <h3 style="font-size:19px;margin-bottom:14px">My role · Automation engineer, end to end</h3>
+      <ul class="scope">
+        <li><b>Concept &amp; feasibility</b> — line concept, cycle-time calculation and simulation, demo build and pick tests</li>
+        <li><b>Hardware</b> — device selection, coordination with the mechanical team, electrical cabinet design</li>
+        <li><b>All programming</b> — PLC (ladder / ST), V+ for both robots, servo grouping, conveyor and carton logic, HMI</li>
+        <li><b>Safety</b> — safety concept, safety maps and safety program: E-stops, doors, zones</li>
+        <li><b>Integration</b> — filler, metal detector, checkweigher, sealer and date-code camera</li>
+        <li><b>Handover</b> — operating procedures, design review &amp; approval documents, operator and basic programming training</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+<footer><div class="wrap">Portfolio of <b style="color:var(--ink)">Thắng LV</b>, automation engineer · Robotic carton packing line · Ajinomoto Bien Hoa · Data, figures and code excerpts from the delivered project. The simulation is an illustrative model of the control logic.</div></footer>
+
+<script>
+{
+const VI={"← Home": "← Trang chủ", "Ajinomoto Vietnam · Bien Hoa factory": "Ajinomoto Việt Nam · nhà máy Biên Hòa", "Line 2 · Auto pouch cartoning": "Line 2 · đóng thùng túi tự động", "Two robots, four pouches a pick, <em>forty to a carton</em>.": "Hai robot, bốn túi mỗi lần gắp, <em>bốn mươi túi một thùng</em>.", "A robotic cartoning line for 454 g AJI-NO-MOTO® MSG pouches. Pouches from the filler are metal-checked and vision-checked, grouped by servo conveyors, and stacked into cartons by two inverted SCARA robots — every carton carries an OK/NG identity all the way to the sealer and the reject lane.": "Line đóng thùng bằng robot cho túi bột ngọt AJI-NO-MOTO® 454 g. Túi từ máy chiết được dò kim loại, kiểm tra bằng camera, gom nhóm bằng băng tải servo rồi được hai robot SCARA treo ngược xếp vào thùng — mỗi thùng mang mã OK/NG đi suốt tới máy dán thùng và làn loại.", "Omron i4-650H, inverted": "Omron i4-650H, lắp ngược", "pouches per pick": "túi mỗi lần gắp", "pouches per carton · 10 placements": "túi mỗi thùng · 10 lần đặt", "motor drives on one controller": "động cơ trên một bộ điều khiển", "Problem": "Bài toán", "Process flow": "Luồng công nghệ", "Control architecture": "Kiến trúc điều khiển", "Engineering features": "Điểm mạnh kỹ thuật", "Live logic simulation": "Mô phỏng logic", "Safety": "An toàn", "Stack &amp; role": "Công nghệ &amp; vai trò", "01 · The problem": "01 · Bài toán", "Heavy cartons, food safety, no miscounts.": "Thùng nặng, an toàn thực phẩm, không được đếm sai.", "Each carton holds 40 pouches of MSG, about 18 kg. Packing them by hand is tiring, slow to scale and hard to audit — and a food line cannot let a short or contaminated carton out of the door.": "Mỗi thùng chứa 40 túi bột ngọt, khoảng 18 kg. Xếp bằng tay vừa mệt, khó tăng năng suất vừa khó kiểm soát — và một line thực phẩm không thể để thùng thiếu hoặc nhiễm kim loại lọt ra ngoài.", "The line had to automate stacking, prove that every carton is complete, and keep the existing manual packing line as a fallback that operators can switch to safely.": "Line phải tự động hóa việc xếp thùng, chứng minh mọi thùng đều đủ, và giữ lại line đóng gói thủ công làm phương án dự phòng mà người vận hành chuyển sang an toàn.", "Before": "Trước", "Operators lift and stack every pouch by hand": "Công nhân nhấc và xếp từng túi bằng tay", "Carton count and completeness checked by eye": "Kiểm tra số lượng và độ đầy của thùng bằng mắt", "No link between a bad pouch and its carton": "Không liên kết được túi lỗi với thùng chứa nó", "After": "Sau", "Two robots stack 4 pouches per move, 10 moves per carton": "Hai robot xếp 4 túi mỗi lần, 10 lần mỗi thùng", "Metal, vision, weight and date-code gates with automatic reject": "Cổng kiểm tra kim loại, camera, khối lượng và mã date, loại tự động", "Each carton tracked by ID from robot to sealer; manual line kept as backup": "Mỗi thùng được theo dõi bằng ID từ robot tới máy dán; giữ line thủ công làm dự phòng", "02 · Process flow": "02 · Luồng công nghệ", "From the filler to a sealed, weighed carton.": "Từ máy chiết tới thùng đã dán và cân.", "One pouch stream from the filling machine is checked, split into two robot lines, grouped by servo conveyors and stacked into cartons that are then settled, sealed, weighed and verified.": "Một dòng túi từ máy chiết được kiểm tra, chia thành hai line robot, gom nhóm bằng băng tải servo và xếp vào thùng; sau đó thùng được dằn, dán, cân và kiểm tra.", "Filler": "Máy chiết", "manual / auto route": "tuyến tay / tự động", "Vibrating + incline": "Băng rung + nghiêng", "belts M2, M3": "băng M2, M3", "spread the pouches": "dàn đều túi", "Metal detector": "Máy dò kim loại", "2-cylinder reject": "loại bằng 2 xi lanh", "pouch-level": "theo từng túi", "Line 1 · FHV7 camera": "Line 1 · camera FHV7", "OK/NG judge + reject": "đánh giá OK/NG + loại", "servo group conveyor M13": "băng tải gom nhóm servo M13", "Line 2 · FHV7 camera": "Line 2 · camera FHV7", "servo group conveyor M19": "băng tải gom nhóm servo M19", "4 pouches / pick": "4 túi / lần gắp", "10 places / carton": "10 vị trí / thùng", "Carton out → seal": "Thùng ra → dán", "vibrate · rotary table · sealer": "dằn · bàn xoay · máy dán", "weight + date check · reject": "cân + kiểm tra date · loại", "cartons in: chain conveyors": "thùng vào: băng xích", "+ cylinders open the flaps": "+ xi lanh mở nắp", "<b>Metal</b>Detector on the pouch belt drives a two-cylinder kicker; the robot lines only see clean pouches.": "<b>Kim loại</b>Máy dò trên băng túi điều khiển cơ cấu gạt 2 xi lanh; line robot chỉ nhận túi sạch.", "<b>Vision</b>An FHV7 camera on each line judges every pouch; NG results are matched to the pouch by timing and kicked off.": "<b>Camera</b>Mỗi line có một camera FHV7 đánh giá từng túi; kết quả NG được khớp với túi theo thời gian và gạt ra.", "<b>Weight</b>A checkweigher after the sealer catches any carton that is short or overweight.": "<b>Khối lượng</b>Cân kiểm tra sau máy dán phát hiện thùng thiếu hoặc thừa khối lượng.", "<b>Date code</b>A camera confirms the printed date / barcode on the carton before it leaves.": "<b>Mã date</b>Camera xác nhận date / mã vạch in trên thùng trước khi xuất.", "03 · Control architecture": "03 · Kiến trúc điều khiển", "One controller for robots, servos and 24 drives.": "Một bộ điều khiển cho robot, servo và 24 động cơ.", "An Omron NJ501-R robot-integrated controller runs the PLC logic, the two servo grouping axes and the V+ programs of both robots. Remote I/O, safety and analog vacuum sensing hang off the same EtherCAT network. Click any device.": "Bộ điều khiển tích hợp robot Omron NJ501-R chạy logic PLC, hai trục servo gom nhóm và chương trình V+ của cả hai robot. Remote I/O, safety và cảm biến chân không analog cùng nằm trên một mạng EtherCAT. Bấm vào từng thiết bị.", "19 VFD + 4 contactor drives · M1 – M24 · vacuum pump": "19 biến tần + 4 khởi động từ · M1 – M24 · bơm chân không", "main operator panel": "HMI chính", "Field HMI NB10W": "HMI hiện trường NB10W", "at the line": "tại line", "FHV7 camera 1": "Camera FHV7 số 1", "line 1 pouch check": "kiểm túi line 1", "FHV7 camera 2": "Camera FHV7 số 2", "line 2 pouch check": "kiểm túi line 2", "Line equipment": "Thiết bị line", "filler · MD · CW · sealer": "chiết · MD · cân · dán", "410 mm Z stroke": "hành trình Z 410 mm", "NX remote I/O ×2": "Remote I/O NX ×2", "main + sub couplers": "tủ chính + tủ phụ", "Analog vacuum": "Chân không analog", "NX safety I/O": "I/O an toàn NX", "Controller": "Bộ điều khiển", "One robot-integrated controller: PLC programs, two servo axes and the V+ tasks of both robots share variables directly.": "Một bộ điều khiển tích hợp robot: chương trình PLC, hai trục servo và task V+ của cả hai robot dùng chung biến trực tiếp.", "7 PLC programs, 20+ function blocks": "7 chương trình PLC, 20+ function block", "15 V+ programs": "15 chương trình V+", "Carton ID tracking arrays": "Mảng theo dõi ID thùng", "<i style=\"background:#14213d;height:2px\"></i>Hard-wired drives &amp; safety": "<i style=\"background:#14213d;height:2px\"></i>Biến tần &amp; safety nối dây cứng", "04 · Engineering features": "04 · Điểm mạnh kỹ thuật", "What makes it work — straight from the code.": "Vì sao hệ thống chạy được — lấy thẳng từ code.", "Each feature is taken from the PLC (ladder / structured text), the V+ robot programs or the operating procedure delivered with the line. Buttons marked ▶ set up the live simulation further down.": "Mỗi điểm lấy từ chương trình PLC (ladder / structured text), chương trình robot V+ hoặc quy trình vận hành bàn giao cùng line. Nút có dấu ▶ sẽ dựng sẵn tình huống trong phần mô phỏng bên dưới.", "4-pouch gripper, checked twice": "Tool gắp 4 túi, kiểm tra hai lần", "Four vacuum cups plus two side-clamp cylinders lift a whole group at once. Vacuum is checked on all four cups right after the pick and again just before placing. Lost at pick: the group is released and the robot goes back for the next one. Lost before placing: the carton is flagged NG so it can never ship short.": "Bốn giác hút cùng hai xi lanh kẹp hông nhấc cả nhóm túi một lần. Chân không cả bốn giác được kiểm tra ngay sau khi gắp và lần nữa ngay trước khi đặt. Mất khi gắp: nhả nhóm túi và robot quay lại gắp nhóm sau. Mất trước khi đặt: thùng bị gắn NG nên không bao giờ xuất thùng thiếu.", "▶ Lose vacuum before placing": "▶ Mất chân không trước khi đặt", "Fly-release stacking": "Nhả túi khi đang hạ (fly-release)", "The vacuum is cut while the robot is still descending, a set distance above each position. Lower layers release 35 mm early; the top layers release at 70 % and 50 % of that, so pouches land flat without slowing the cycle.": "Chân không được cắt khi robot vẫn đang hạ xuống, cách mỗi vị trí đặt một khoảng định trước. Các lớp dưới nhả sớm 35 mm; các lớp trên nhả ở 70 % và 50 % khoảng đó, để túi nằm phẳng mà không làm chậm chu kỳ.", "10-position pattern, taught on the HMI": "Mẫu xếp 10 vị trí, dạy trên HMI", "Each carton is filled in 10 placements of 4 pouches. All pick, approach and place points are numbers on the HMI that the robot reloads every few milliseconds — the pattern can be tuned without a teach pendant. Odd and even placements use separate pick and approach points.": "Mỗi thùng được xếp bằng 10 lần đặt, mỗi lần 4 túi. Mọi điểm gắp, tiếp cận và đặt là các số trên HMI mà robot nạp lại mỗi vài mili giây — chỉnh mẫu xếp không cần teach pendant. Lần đặt lẻ và chẵn dùng điểm gắp và điểm tiếp cận riêng.", "Servo grouping conveyor": "Băng tải gom nhóm servo", "A servo conveyor in front of each robot counts the incoming pouches and indexes the group to the pick position. The robot may pick only when the servo has stopped, the group is complete and a carton is present.": "Băng tải servo trước mỗi robot đếm túi đi vào và đưa nhóm túi tới vị trí gắp. Robot chỉ được gắp khi servo đã dừng, nhóm đã đủ và có thùng.", "Carton identity from robot to reject lane": "ID thùng từ robot tới làn loại", "When a carton leaves a robot it is given an ID: OK when full, NG when a vacuum fault happened while filling it. The ID is passed from conveyor to conveyor in shift arrays — through the vibrator, the transfer and the rotary table — until the reject cylinder pushes NG cartons onto the reject conveyor.": "Khi thùng rời robot, thùng được gán ID: OK khi đủ, NG khi có lỗi chân không trong lúc xếp. ID được chuyển từ băng tải này sang băng tải khác bằng mảng dịch — qua máy dằn, băng chuyển và bàn xoay — tới khi xi lanh loại đẩy thùng NG sang băng tải loại.", "▶ Follow an NG carton": "▶ Theo dõi một thùng NG", "Pouch-level quality gates": "Cổng kiểm tra theo từng túi", "A metal detector and one FHV7 camera per line remove bad pouches before they reach a robot. Camera results are queued per pouch and matched to the kicker by travel time, with separate counters for NG and overlapping pouches.": "Máy dò kim loại và mỗi line một camera FHV7 loại túi lỗi trước khi tới robot. Kết quả camera được xếp hàng theo từng túi và khớp với cơ cấu gạt theo thời gian di chuyển, có bộ đếm riêng cho túi NG và túi chồng nhau.", "▶ Send a metal pouch": "▶ Cho một túi có kim loại", "Safe recovery from anywhere": "Tự về an toàn từ mọi vị trí", "After a stop the robot works out where it is. If the tool is inside the carton zone it lifts straight up first, slides out sideways and only then returns home — no crash into carton walls on restart.": "Sau khi dừng, robot tự xác định mình đang ở đâu. Nếu tool đang trong vùng thùng, robot nhấc thẳng lên trước, trượt ra ngang rồi mới về home — không va thành thùng khi chạy lại.", "Ordered start and stop": "Khởi động và dừng có thứ tự", "Groups start downstream first — sealer, carton buffer, carton supply, robots, pouch supply — and stop in reverse, so the line never feeds pouches or cartons into a stopped machine.": "Các nhóm khởi động từ cuối line trước — máy dán, đệm thùng, cấp thùng, robot, cấp túi — và dừng theo thứ tự ngược lại, để line không bao giờ đưa túi hay thùng vào máy đang dừng.", "Maintenance counters on every actuator": "Bộ đếm bảo trì trên mọi cơ cấu", "Each cylinder, shutter, reject kicker and vacuum pad counts its cycles. The HMI raises \"needs maintenance\" and \"out of lifetime\" alarms before parts fail on the line.": "Mỗi xi lanh, shutter, cơ cấu gạt loại và giác hút đều đếm số chu kỳ. HMI báo \"cần bảo trì\" và \"hết tuổi thọ\" trước khi chi tiết hỏng trên line.", "05 · Live logic simulation": "05 · Mô phỏng logic", "Follow a carton from empty to sealed.": "Theo một thùng từ rỗng tới khi được dán.", "A top-down model of the line with the same rules as the programs: pouch-level rejects, servo grouping, 4-pouch picks into 10 carton positions, vacuum checks before placing, and an OK/NG identity that follows each carton to the reject lane. Inject a fault and watch where it ends up.": "Mô hình nhìn từ trên xuống với cùng quy tắc như chương trình: loại theo từng túi, gom nhóm bằng servo, gắp 4 túi vào 10 vị trí trong thùng, kiểm tra chân không trước khi đặt, và ID OK/NG đi theo từng thùng tới làn loại. Hãy gây một lỗi và xem nó kết thúc ở đâu.", "Filler speed": "Tốc độ máy chiết", "40 /min": "40 /phút", "60 /min": "60 /phút", "80 /min": "80 /phút", "Playback": "Tốc độ phát", "Pause": "Tạm dừng", "Inject a fault": "Gây lỗi", "Metal in a pouch": "Túi có kim loại", "Vacuum lost at pick · R1": "Mất chân không khi gắp · R1", "Vacuum lost before place · R2": "Mất chân không trước khi đặt · R2", "Stop R1 (carton change)": "Dừng R1 (thay thùng)", "pouches in": "túi vào", "pouches rejected": "túi bị loại", "pouches picked": "túi đã gắp", "cartons OK": "thùng OK", "cartons NG": "thùng NG", "picks / min (pouches)": "túi gắp / phút", "How to read it": "Cách đọc mô phỏng", "Pouches enter from the left. Grey = unchecked, white = passed metal &amp; vision, red = rejected.": "Túi đi vào từ bên trái. Xám = chưa kiểm tra, trắng = đã qua dò kim loại &amp; camera, đỏ = bị loại.", "Each carton shows its fill as <b>n / 10</b> placements. A green tag means ID = OK, a red tag means ID = NG.": "Mỗi thùng hiển thị mức đầy <b>n / 10</b> lần đặt. Thẻ xanh là ID = OK, thẻ đỏ là ID = NG.", "Vacuum lost at pick: the 4 pouches are dropped back and the robot simply picks the next group. Lost before placing: the carton is marked NG and is pushed off at the reject lane.": "Mất chân không khi gắp: 4 túi được nhả lại và robot gắp nhóm sau. Mất trước khi đặt: thùng bị gắn NG và bị đẩy ra ở làn loại.", "When one robot stops, the line keeps feeding the other robot.": "Khi một robot dừng, line tiếp tục cấp túi cho robot còn lại.", "Illustrative timing: filler speed and robot motion times are estimates, not measured values.": "Thời gian minh họa: tốc độ máy chiết và thời gian di chuyển robot là ước tính, không phải số đo thực.", "06 · Safety": "06 · An toàn", "Zoned E-stops, locked doors, clear procedures.": "E-stop theo vùng, cửa có khóa, quy trình rõ ràng.", "A safety CPU on the EtherCAT network monitors six E-stops and four door switches across the cell, the pneumatic area and the carton vibrators. Start-up and stop follow written, HMI-guided sequences.": "Safety CPU trên mạng EtherCAT giám sát sáu nút E-stop và bốn công tắc cửa trong cell, khu khí nén và các máy dằn thùng. Khởi động và dừng theo trình tự viết sẵn, có HMI hướng dẫn.", "on EtherCAT · FSoE": "trên EtherCAT · FSoE", "4 safety maps": "4 bản đồ an toàn", "E-stop · main cabinet": "E-stop · tủ chính", "E-stop · pneumatic area": "E-stop · khu khí nén", "E-stops · carton vibrators 1 &amp; 2": "E-stop · máy dằn thùng 1 &amp; 2", "E-stop · zone A": "E-stop · vùng A", "Door switches 1 – 4": "Công tắc cửa 1 – 4", "Robot 1 &amp; 2 power": "Nguồn robot 1 &amp; 2", "Servo drives M13 / M19": "Servo M13 / M19", "Conveyor drives by zone": "Biến tần băng tải theo vùng", "Pneumatic supply": "Nguồn khí nén", "Alarm pop-up + buzzer": "Popup cảnh báo + còi", "Start-up · downstream first": "Khởi động · cuối line trước", "Carton sealer group": "Nhóm máy dán thùng", "Carton buffer group": "Nhóm đệm thùng", "Carton supply group": "Nhóm cấp thùng", "Robot group": "Nhóm robot", "Pouch supply group": "Nhóm cấp túi", "Stop · upstream first": "Dừng · đầu line trước", "Before every start the HMI walks the operator through a checklist — air pressure, checkweigher, sealer, metal detector running, each conveyor cleared and confirmed — and 34 interlock alarms (time-outs on every cylinder, sensor and drive) stop the line with a pop-up and buzzer.": "Trước mỗi lần khởi động, HMI hướng dẫn người vận hành theo checklist — áp suất khí, cân, máy dán, máy dò kim loại đang chạy, từng băng tải đã dọn và xác nhận — và 34 interlock (quá thời gian trên mọi xi lanh, cảm biến và động cơ) dừng line kèm popup và còi.", "07 · Stack &amp; role": "07 · Công nghệ &amp; vai trò", "Tools and my role.": "Công nghệ và vai trò của tôi.", "Technology": "Công nghệ", "NJ501-R robot-integrated CPU": "CPU NJ501-R tích hợp robot", "V+ robot programming": "Lập trình robot V+", "Mitsubishi FR-D700 drives": "Biến tần Mitsubishi FR-D700", "Analog vacuum sensing": "Cảm biến chân không analog", "My role · Automation engineer, end to end": "Vai trò · Kỹ sư tự động hóa, từ đầu đến cuối", "<b>Concept &amp; feasibility</b> — line concept, cycle-time calculation and simulation, demo build and pick tests": "<b>Ý tưởng &amp; khả thi</b> — lên concept line, tính toán chu kỳ và mô phỏng, dựng demo và thử gắp", "<b>Hardware</b> — device selection, coordination with the mechanical team, electrical cabinet design": "<b>Phần cứng</b> — lựa chọn thiết bị, phối hợp với cơ khí, thiết kế tủ điện", "<b>All programming</b> — PLC (ladder / ST), V+ for both robots, servo grouping, conveyor and carton logic, HMI": "<b>Toàn bộ lập trình</b> — PLC (ladder / ST), V+ cho hai robot, gom nhóm servo, logic băng tải và thùng, HMI", "<b>Safety</b> — safety concept, safety maps and safety program: E-stops, doors, zones": "<b>An toàn</b> — concept, bản đồ an toàn và chương trình an toàn: E-stop, cửa, vùng", "<b>Integration</b> — filler, metal detector, checkweigher, sealer and date-code camera": "<b>Tích hợp</b> — máy chiết, máy dò kim loại, cân kiểm tra, máy dán và camera mã date", "<b>Handover</b> — operating procedures, design review &amp; approval documents, operator and basic programming training": "<b>Bàn giao</b> — quy trình vận hành, tài liệu review &amp; phê duyệt, đào tạo vận hành và lập trình cơ bản", "Portfolio of <b style=\"color:var(--ink)\">Thắng LV</b>, automation engineer · Robotic carton packing line · Ajinomoto Bien Hoa · Data, figures and code excerpts from the delivered project. The simulation is an illustrative model of the control logic.": "Portfolio của <b style=\"color:var(--ink)\">Thắng LV</b>, kỹ sư tự động hóa · Line đóng thùng bằng robot · Ajinomoto Biên Hòa · Số liệu, hình và đoạn code lấy từ dự án đã bàn giao. Phần mô phỏng là mô hình minh họa logic điều khiển.", "4 vacuum cups + 2 clamps": "4 giác hút + 2 kẹp", "A second panel at the line so operators can confirm clearing and reset without walking to the cabinet.": "Màn hình thứ hai đặt tại line để người vận hành xác nhận dọn line và reset mà không phải đi về tủ điện.", "Alarm acknowledge": "Xác nhận cảnh báo", "Anti-noise filtered sensors": "Cảm biến có lọc nhiễu", "Checklists before every start": "Checklist trước mỗi lần chạy", "Clear / confirm steps": "Các bước dọn / xác nhận", "Cylinder open/close confirmation": "Xác nhận xi lanh đóng/mở", "Drive run / fault feedback": "Phản hồi chạy / lỗi của động cơ", "Dual-sensor cylinder check": "Kiểm tra xi lanh bằng 2 cảm biến", "Each grouping conveyor counts incoming pouches and indexes the group to the robot pick position.": "Mỗi băng tải gom nhóm đếm túi đi vào và đưa nhóm tới vị trí gắp của robot.", "EtherNet/IP · line side": "EtherNet/IP · tại line", "EtherNet/IP · operator": "EtherNet/IP · vận hành", "EtherNet/IP · vision": "EtherNet/IP · camera", "Fly-release at place": "Nhả túi khi đang hạ", "Guided start-up / stop pages, robot teaching pages, IO maps, alarms and maintenance counters.": "Trang khởi động / dừng có hướng dẫn, trang dạy điểm robot, IO map, cảnh báo và bộ đếm bảo trì.", "Hard-wired I/O": "I/O nối dây cứng", "Inverted 650 mm SCARA robots, each with a 4-cup vacuum gripper and two side-clamp cylinders.": "Robot SCARA 650 mm lắp ngược, mỗi robot có tool hút 4 giác và hai xi lanh kẹp hông.", "Judge queue of 10 pouches": "Hàng đợi kết quả 10 túi", "Lost-node alarm": "Cảnh báo mất node", "Manual ↔ auto line switch": "Chuyển line thủ công ↔ tự động", "NG reject signals": "Tín hiệu loại NG", "NX-AD4604 inputs": "Ngõ vào NX-AD4604", "NX-SID800 inputs": "Ngõ vào NX-SID800", "NX-SOD400 outputs": "Ngõ ra NX-SOD400", "One pressure sensor per cup on both grippers, read as analog values and compared before picking and before placing.": "Mỗi giác hút trên hai tool có một cảm biến áp suất, đọc dạng analog và so sánh trước khi gắp và trước khi đặt.", "Out-of-tape alarm": "Cảnh báo hết băng keo", "Per-cup error flag": "Cờ lỗi theo từng giác", "Pick enabled only when idle": "Chỉ cho gắp khi servo dừng", "Pouch count per group": "Đếm túi theo nhóm", "Robot positions taught from the HMI": "Dạy điểm robot trên HMI", "Run / fault / NG signals exchanged with the filling machine, metal detector, checkweigher, tape sealer and date-code camera.": "Trao đổi tín hiệu chạy / lỗi / NG với máy chiết, máy dò kim loại, cân kiểm tra, máy dán thùng và camera mã date.", "Safety maps per zone": "Bản đồ an toàn theo vùng", "Same as camera 1 for robot line 2.": "Giống camera 1, dùng cho line robot 2.", "Separate reject cylinder and counters": "Xi lanh loại và bộ đếm riêng", "Six E-stops and four door switches; safety outputs cut robot and drive power by zone.": "Sáu E-stop và bốn công tắc cửa; ngõ ra an toàn ngắt nguồn robot và động cơ theo vùng.", "Start interlocks": "Interlock khởi động", "Triggered by the pouch sensor; the OK/NG judgement is queued per pouch and matched to the reject cylinder by timing.": "Trigger từ cảm biến túi; kết quả OK/NG được xếp hàng theo từng túi và khớp với xi lanh loại theo thời gian.", "Two NX-ECC201 couplers with digital I/O for 100+ sensors, cylinders and drive signals.": "Hai coupler NX-ECC201 với I/O số cho hơn 100 cảm biến, xi lanh và tín hiệu động cơ.", "Vacuum pad life counter": "Bộ đếm tuổi thọ giác hút", "stopped": "đang dừng", "Play": "Chạy", "Restart R1": "Chạy lại R1", "Servo group conveyor M13": "Băng gom nhóm servo M13", "Servo group conveyor M19": "Băng gom nhóm servo M19", "Carton infeed": "Cấp thùng", "From filler →": "Từ máy chiết →", "Shutters": "Shutter", "Vibrator": "Máy dằn", "Sealer": "Máy dán", "Weigh + date": "Cân + date", "Reject conveyor": "Băng tải loại", "Overlap &amp; NG counters": "Bộ đếm túi chồng &amp; NG", "Overlap & NG counters": "Bộ đếm túi chồng & NG", "own vibrator · sealer · weigh": "máy rung riêng · dán · cân", "NG → manual rework table": "NG → bàn xử lý thủ công", "Laid out like the real line: pouches enter from the right; line 1 / R1 at the bottom, line 2 / R2 at the top. Grey = unchecked, white = passed metal &amp; vision, red = rejected.": "Bố trí giống line thật: túi vào từ bên phải; line 1 / R1 ở dưới, line 2 / R2 ở trên. Xám = chưa kiểm tra, trắng = đã qua dò kim loại &amp; camera, đỏ = bị loại.", "The servo group belt stands still until a pouch reaches its head, then moves exactly one pouch width — four indexes make a group for the robot.": "Băng gom nhóm servo đứng yên cho tới khi có túi ở đầu băng, rồi chạy đúng bằng một bề rộng túi — bốn lần như vậy tạo thành một nhóm cho robot.", "Empty cartons come along the supply chain and split to each robot, travelling the same direction as the pouches. Each carton shows <b>n / 10</b> placements.": "Thùng rỗng đi theo băng xích cấp thùng rồi chia cho từng robot, chạy cùng chiều với túi. Mỗi thùng hiển thị <b>n / 10</b> lần đặt.", "Full carton (ID = OK): its own vibrator, then conveyor 29 down to the sealer, weigher and date check. Vacuum lost before placing (ID = NG): leaves at once, no vibration, up conveyor 29 to the manual line and rotary table — never through the sealer.": "Thùng đủ (ID = OK): qua máy rung riêng của line, rồi xuống băng 29 tới máy dán, cân và kiểm tra date. Mất chân không trước khi đặt (ID = NG): ra ngay, không rung, lên băng 29 sang line thủ công và bàn xoay — không bao giờ qua máy dán.", "The group belt in front of each robot stands still until a pouch reaches its head; the servo then moves exactly one pouch width and stops again. Four indexes build a tight group at the pick position. The robot may pick only when the servo has stopped, the group is complete and a carton is present.": "Băng gom nhóm trước mỗi robot đứng yên cho tới khi có túi tới đầu băng; servo chạy đúng một bề rộng túi rồi dừng lại. Bốn lần như vậy tạo một nhóm khít ở vị trí gắp. Robot chỉ được gắp khi servo đã dừng, nhóm đã đủ và có thùng.", "Carton identity decides the route": "ID thùng quyết định tuyến đi", "When a carton leaves a robot it is given an ID: OK when full, NG when a vacuum fault happened while filling it. The ID travels with the carton in shift arrays. OK cartons are settled on their own vibrator and sent down conveyor 29 to the sealer; NG cartons skip the vibration and go up conveyor 29 to the manual line and rotary table for rework — they never reach the sealer.": "Khi rời robot, thùng được gán ID: OK khi đủ, NG khi có lỗi chân không lúc xếp. ID đi theo thùng trong các mảng dịch. Thùng OK được dằn trên máy rung riêng rồi xuống băng 29 tới máy dán; thùng NG bỏ qua bước rung, đi lên băng 29 sang line thủ công và bàn xoay để xử lý — không bao giờ tới máy dán.", "cartons NG → rework": "thùng NG → xử lý", "Vibrator 1": "Máy rung 1", "Vibrator 2": "Máy rung 2", "Manual line · rotary table (NG rework)": "Line thủ công · bàn xoay (xử lý NG)", "Carton supply": "Cấp thùng", "Servo group M13": "Gom nhóm servo M13", "Servo group M19": "Gom nhóm servo M19", "FHV7 · cam 1": "FHV7 · cam 1", "From filler": "Từ máy chiết"};
+let LANG='en';try{const q=new URLSearchParams(location.search).get('lang');LANG=q==='vi'||q==='en'?q:(localStorage.getItem('pf_lang')||'en');}catch(e){}
+const T=s=>LANG==='vi'&&VI[s]?VI[s]:s;
+const I18N_SEL='h1,h2,h3,h4,p,li,.kicker,nav.toc a,.stats span,.steps div,.qual div,.meta span,.feat button,.simbar .lab,.act,#playBtn,.legend span,footer .wrap,.chips span,.seg button,svg text,.detail .tag';
+function applyLang(root){(root||document).querySelectorAll(I18N_SEL).forEach(e=>{if(e.closest('pre')||e.closest('#simLog')||e.closest('#simStats'))return;
+  if(e.__en===undefined)e.__en=e.innerHTML.trim();const v=LANG==='vi'&&VI[e.__en]?VI[e.__en]:e.__en;if(e.innerHTML.trim()!==v)e.innerHTML=v;});}
+function setLang(l){LANG=l;try{localStorage.setItem('pf_lang',l);}catch(e){}document.documentElement.lang=l;applyLang();
+  document.querySelectorAll('#langBtn span').forEach(s=>s.classList.toggle('on',s.dataset.l===l));
+  logDirty=true;hud();}
+
+/* ================= Architecture ================= */
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const ARCH={
+ hmi:{x:20,y:20,w:160,h:50,t:'HMI NA5',s:'main operator panel',tag:'EtherNet/IP · operator',d:'Guided start-up / stop pages, robot teaching pages, IO maps, alarms and maintenance counters.',l:['Robot positions taught from the HMI','Manual ↔ auto line switch','Checklists before every start']},
+ fhmi:{x:195,y:20,w:150,h:50,t:'Field HMI NB10W',s:'at the line',tag:'EtherNet/IP · line side',d:'A second panel at the line so operators can confirm clearing and reset without walking to the cabinet.',l:['Clear / confirm steps','Alarm acknowledge']},
+ cam1:{x:360,y:20,w:150,h:50,t:'FHV7 camera 1',s:'line 1 pouch check',tag:'EtherNet/IP · vision',d:'Triggered by the pouch sensor; the OK/NG judgement is queued per pouch and matched to the reject cylinder by timing.',l:['Judge queue of 10 pouches','Overlap & NG counters','Lost-node alarm']},
+ cam2:{x:525,y:20,w:150,h:50,t:'FHV7 camera 2',s:'line 2 pouch check',tag:'EtherNet/IP · vision',d:'Same as camera 1 for robot line 2.',l:['Separate reject cylinder and counters']},
+ ext:{x:690,y:20,w:150,h:50,t:'Line equipment',s:'filler · MD · CW · sealer',tag:'Hard-wired I/O',d:'Run / fault / NG signals exchanged with the filling machine, metal detector, checkweigher, tape sealer and date-code camera.',l:['Start interlocks','NG reject signals','Out-of-tape alarm']},
+ nj:{x:330,y:150,w:200,h:64,t:'NJ501-R',s:'PLC + motion + V+',tag:'Controller',d:'One robot-integrated controller: PLC programs, two servo axes and the V+ tasks of both robots share variables directly.',l:['7 PLC programs, 20+ function blocks','15 V+ programs','Carton ID tracking arrays']},
+ rob:{x:20,y:300,w:160,h:64,t:'2 × i4-650H INV',s:'410 mm Z stroke',tag:'EtherCAT robots',d:'Inverted 650 mm SCARA robots, each with a 4-cup vacuum gripper and two side-clamp cylinders.',l:['4 vacuum cups + 2 clamps','Dual-sensor cylinder check','Fly-release at place']},
+ servo:{x:195,y:300,w:150,h:64,t:'2 × Servo 1S',s:'400 W · M13 / M19',tag:'EtherCAT motion',d:'Each grouping conveyor counts incoming pouches and indexes the group to the robot pick position.',l:['MC_MoveAbsolute / MoveVelocity','Pick enabled only when idle','Pouch count per group']},
+ io:{x:360,y:300,w:150,h:64,t:'NX remote I/O ×2',s:'main + sub couplers',tag:'EtherCAT I/O',d:'Two NX-ECC201 couplers with digital I/O for 100+ sensors, cylinders and drive signals.',l:['Anti-noise filtered sensors','Cylinder open/close confirmation','Drive run / fault feedback']},
+ vac:{x:525,y:300,w:150,h:64,t:'Analog vacuum',s:'8 × PSE541',tag:'EtherCAT analog',d:'One pressure sensor per cup on both grippers, read as analog values and compared before picking and before placing.',l:['NX-AD4604 inputs','Per-cup error flag','Vacuum pad life counter']},
+ safe:{x:690,y:300,w:150,h:64,t:'Safety CPU',s:'NX safety I/O',tag:'EtherCAT + FSoE',d:'Six E-stops and four door switches; safety outputs cut robot and drive power by zone.',l:['NX-SID800 inputs','NX-SOD400 outputs','Safety maps per zone']},
+};
+const svg=document.getElementById('archSvg');
+el('path',{class:'bus eip',d:'M100 70V110H600V70 M270 70V110 M435 70V110 M430 110V150'},svg);
+el('path',{d:'M765 70V110H600',stroke:'#14213d','stroke-width':1.6,'stroke-dasharray':'5 4',fill:'none'},svg);
+el('path',{class:'bus ecat',d:'M430 214V260H765V300 M100 260V300 M270 260V300 M435 260V300 M600 260V300 M100 260H430'},svg);
+el('path',{d:'M100 364V400H765V364',stroke:'#14213d','stroke-width':1.6,'stroke-dasharray':'5 4',fill:'none'},svg);
+el('text',{class:'lbl',x:610,y:132,fill:'#2f6fde'},svg).textContent='ETHERNET/IP';
+el('text',{class:'lbl',x:610,y:254,fill:'#e8590c'},svg).textContent='ETHERCAT';
+el('text',{class:'lbl',x:220,y:420,fill:'#14213d'},svg).textContent='19 VFD + 4 contactor drives · M1 – M24 · vacuum pump';
+const nodes={};
+for(const k in ARCH){const n=ARCH[k];const g=el('g',{class:'n',tabindex:0,role:'button','aria-label':n.t},svg);
+  el('rect',{x:n.x,y:n.y,width:n.w,height:n.h,rx:8},g);
+  el('text',{x:n.x+12,y:n.y+22},g).textContent=n.t;el('text',{class:'sm',x:n.x+12,y:n.y+40},g).textContent=n.s;
+  g.addEventListener('click',()=>showArch(k));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showArch(k);}});nodes[k]=g;}
+function showArch(k){const n=ARCH[k];for(const j in nodes)nodes[j].classList.toggle('on',j===k);
+  const d=document.getElementById('archDetail');d.innerHTML=`<div class="tag">${n.tag}</div><h3>${n.t}</h3><p>${n.d}</p><ul>${n.l.map(x=>`<li>${x}</li>`).join('')}</ul>`;applyLang(d);}
+
+/* ================= Safety ================= */
+const ss=document.getElementById('safeSvg');
+const ins=['E-stop · main cabinet','E-stop · HMI','E-stop · pneumatic area','E-stops · carton vibrators 1 & 2','E-stop · zone A','Door switches 1 – 4'];
+const outs=['Robot 1 & 2 power','Servo drives M13 / M19','Conveyor drives by zone','Pneumatic supply','Alarm pop-up + buzzer'];
+el('rect',{x:300,y:150,width:160,height:120,rx:12,fill:'#14213d'},ss);
+const tt=el('text',{x:380,y:200,'text-anchor':'middle','font-weight':'700','font-size':'17'},ss);tt.textContent='Safety CPU';tt.setAttribute('style','fill:#fff');
+const t2=el('text',{x:380,y:224,'text-anchor':'middle','font-size':'12.5'},ss);t2.textContent='on EtherCAT · FSoE';t2.setAttribute('style','fill:#c9d3ea');
+const t3=el('text',{x:380,y:246,'text-anchor':'middle','font-size':'12.5'},ss);t3.textContent='4 safety maps';t3.setAttribute('style','fill:#c9d3ea');
+ins.forEach((s,i)=>{const y=30+i*66;el('rect',{x:14,y,width:240,height:46,rx:8,fill:'#fff',stroke:'#14213d'},ss);el('text',{x:26,y:y+28,'font-size':'13'},ss).textContent=s;el('path',{d:`M254 ${y+23}C280 ${y+23} 272 210 298 210`,stroke:'#14213d','stroke-width':1.4,fill:'none'},ss);});
+outs.forEach((s,i)=>{const y=40+i*76;el('rect',{x:516,y,width:230,height:46,rx:8,fill:'#fde5d6',stroke:'#e8590c'},ss);el('text',{x:528,y:y+28,'font-size':'13'},ss).textContent=s;el('path',{d:`M462 210C490 210 486 ${y+23} 514 ${y+23}`,stroke:'#e8590c','stroke-width':1.6,fill:'none'},ss);});
+
+/* ================= Features ================= */
+const FEATS=[
+ {big:1,t:'4-pouch gripper, checked twice',p:'Four vacuum cups plus two side-clamp cylinders lift a whole group at once. Vacuum is checked on all four cups right after the pick and again just before placing. Lost at pick: the group is released and the robot goes back for the next one. Lost before placing: the carton is flagged NG so it can never ship short.',c:'VALUE 11: <span class="c">; check vacuum after pick</span>\n IF SIG(r1_vc_ss_1) AND SIG(r1_vc_ss_2) AND\n    SIG(r1_vc_ss_3) AND SIG(r1_vc_ss_4) THEN step_r1 = 12\nVALUE 22: <span class="c">; lost before place</span>\n r1_rejectcarton = TRUE',sim:'place',btn:'▶ Lose vacuum before placing'},
+ {t:'Fly-release stacking',p:'The vacuum is cut while the robot is still descending, a set distance above each position. Lower layers release 35 mm early; the top layers release at 70 % and 50 % of that, so pouches land flat without slowing the cycle.',c:'dis_rlease = 35\nIF curpos_z < r1_place_7_z + dis_rlease*0.7 THEN\n    SIGNAL -r1_valve_vacuum, r1_release'},
+ {t:'10-position pattern, taught on the HMI',p:'Each carton is filled in 10 placements of 4 pouches. All pick, approach and place points are numbers on the HMI that the robot reloads every few milliseconds — the pattern can be tuned without a teach pendant. Odd and even placements use separate pick and approach points.',c:'r1_place_7_z = war1_place_7_z\nIF r1_counter_pick == 11 THEN\n    r1_pack_full = TRUE   <span class="c">; 40 pouches</span>'},
+ {t:'Servo grouping conveyor',p:'The group belt in front of each robot stands still until a pouch reaches its head; the servo then moves exactly one pouch width and stops again. Four indexes build a tight group at the pick position. The robot may pick only when the servo has stopped, the group is complete and a carton is present.',c:'BDL_Enable_Pick_RB1 := NOT BDL_MoveAbsolute_Busy_M13\n  AND (WA_PouchNum_M13 >= 6)\n  AND NOT BDL_Detect_Not_Carton_RB1;'},
+ {big:1,t:'Carton identity decides the route',p:'When a carton leaves a robot it is given an ID: OK when full, NG when a vacuum fault happened while filling it. The ID travels with the carton in shift arrays. OK cartons are settled on their own vibrator and sent down conveyor 29 to the sealer; NG cartons skip the vibration and go up conveyor 29 to the manual line and rotary table for rework — they never reach the sealer.',c:'IF r1_pack_full THEN r1_carton_out = TRUE      <span class="c">; ID = OK</span>\nIF r1_rejectcarton THEN r1_cartonng_out = TRUE <span class="c">; ID = NG</span>\nArray_29_Carton_ID[i] := Array_29_Carton_ID[i+1];',sim:'place',btn:'▶ Follow an NG carton'},
+ {t:'Pouch-level quality gates',p:'A metal detector and one FHV7 camera per line remove bad pouches before they reach a robot. Camera results are queued per pouch and matched to the kicker by travel time, with separate counters for NG and overlapping pouches.',c:'IF In_From_FHV7_Line1.OutputData[3] = 1 THEN\n    OK_Signal := TRUE;\nArray_FH_Judge[jude_number] := 0;',sim:'metal',btn:'▶ Send a metal pouch'},
+ {t:'Safe recovery from anywhere',p:'After a stop the robot works out where it is. If the tool is inside the carton zone it lifts straight up first, slides out sideways and only then returns home — no crash into carton walls on restart.',c:'IF (z < r1_z_safe) AND (x <= r1_x_safe) THEN\n    MOVES above carton centre, lift to z_safe\nMOVES r1_home_temp → r1_home_1'},
+ {t:'Ordered start and stop',p:'Groups start downstream first — sealer, carton buffer, carton supply, robots, pouch supply — and stop in reverse, so the line never feeds pouches or cartons into a stopped machine.',c:'Startup: Sealer → Carton temp → Carton supply\n         → Robot group → Pouch supply\nStop:    reverse order'},
+ {t:'Maintenance counters on every actuator',p:'Each cylinder, shutter, reject kicker and vacuum pad counts its cycles. The HMI raises "needs maintenance" and "out of lifetime" alarms before parts fail on the line.',c:'MaintenanceTimes := MaintenanceTimes + 1;\nRunTimes := RunTimes + 1;\n<span class="c">// BDL_Alarm_OutOfLifeTime_Vacuum_Pad_RB1</span>'},
+];
+const fe=document.getElementById('feats');
+FEATS.forEach((f,i)=>{const d=document.createElement('article');d.className='feat'+(f.big?' big':'');
+  d.innerHTML=`<div class="no">${String(i+1).padStart(2,'0')}</div><h3>${f.t}</h3><p>${f.p}</p><pre>${f.c}</pre>${f.sim?`<button type="button" data-sim="${f.sim}">${f.btn}</button>`:''}`;fe.appendChild(d);});
+fe.addEventListener('click',e=>{const b=e.target.closest('button[data-sim]');if(!b)return;
+  document.getElementById('sim').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  setTimeout(()=>inject(b.dataset.sim),600);});
+
+/* ================= Simulation ================= */
+// World units are layout pixels of the GA drawing (≈7 mm each), y pointing down. Pouches flow right → left.
+const cv=document.getElementById('simCanvas'),cx=cv.getContext('2d');
+const SIM={rate:60,ts:1,play:true};
+const RC=['#1f9d6b','#2f6fde'];
+const P=24, H=1250, VP=120, VC=95, CS=56, GAP=64;
+const MAIN={x0:1990,y:700,md:1880,split:1700};
+const LN=[ // 0 = line 1 (bottom, R1), 1 = line 2 (top, R2)
+ {y:765,cam:1330,rob:{x:1255,y:792},st:{x:1130,y:840},vib:990},
+ {y:615,cam:1330,rob:{x:1255,y:588},st:{x:1150,y:550},vib:990}];
+const X29=830, YJ=715, SEAL=560, CHK=330, EXIT=90, MAN={x:1300,y:255};
+function cartonPath(i){const l=LN[i],y=l.st.y;
+  return [[330,330,''],[1560,330,''],[1560,y,''],[l.st.x,y,'station'],[l.vib,y,'vib'],[X29+80,y,'lock']];}
+function okPath(i){const y=LN[i].st.y;return [[X29,y,''],[X29,YJ,''],[760,YJ,'release'],[SEAL,YJ,'seal'],[CHK,YJ,'chk'],[EXIT,YJ,'exitok']];}
+function ngPath(i){const y=LN[i].st.y;return [[X29,y,''],[X29,330,''],[880,255,'release'],[MAN.x-40,MAN.y,'exitng']];}
+let W,logDirty=true;
+function reset(){
+  W={t:0,t0:0,p:[],nid:1,spawn:0,split:0,c:[],cid:1,lock29:null,cspawn:0,
+    g:LN.map(()=>({items:[],moving:0,off:0})),
+    r:LN.map((l,i)=>({i,state:'idle',x:l.rob.x-70,y:l.y,held:[],stop:false,failPick:0,failPlace:0})),
+    st:{in:0,metal:0,cam:0,picked:0,ok:0,ng:0},log:[],pend:{metal:0,cam:[0,0]}};
+  for(let k=0;k<60*25;k++)step(1/60);
+  W.st={in:0,metal:0,cam:0,picked:0,ok:0,ng:0};W.t0=W.t;W.log=[];
+  logMsg(`Line running · filler ${SIM.rate} pouches/min`,`Line đang chạy · máy chiết ${SIM.rate} túi/phút`);
+}
+function logMsg(s,v){const t=W.t-W.t0;const h=`<span style="color:#8e9ab8">${t.toFixed(1).padStart(5,' ')}s</span> `;W.log.unshift({en:h+s,vi:h+(v||s)});if(W.log.length>60)W.log.pop();logDirty=true;}
+const ease=u=>u<.5?2*u*u:1-2*(1-u)*(1-u);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function stationCarton(i){return W.c.find(c=>c.line===i&&c.state==='fill');}
+/* ---- pouches ---- */
+function stepPouches(dt){
+  W.spawn-=dt;if(W.spawn<=0){W.spawn=60/SIM.rate*(0.85+Math.random()*.3);
+    const p={id:W.nid++,x:MAIN.x0,y:MAIN.y+(Math.random()-.5)*14,a:(Math.random()-.5)*.5,st:'main'};
+    if(W.pend.metal>0){W.pend.metal--;p.metal=true;}W.p.push(p);W.st.in++;}
+  for(const p of W.p){
+    if(p.st==='main'){p.x-=VP*dt;
+      if(p.metal&&!p.md&&p.x<=MAIN.md){p.md=true;p.st='rej';p.rt=0;p.dy=1;W.st.metal++;logMsg(`Metal detected in pouch #${p.id} → kicked off before the robots`,`Phát hiện kim loại trong túi #${p.id} → bị gạt ra trước khi tới robot`);}
+      else if(p.x<=MAIN.split){p.md=true;
+        const load=[0,1].map(i=>W.p.filter(q=>q.st==='line'&&q.line===i).length+(W.r[i].stop?999:0));
+        p.line=load[0]<load[1]?0:load[1]<load[0]?1:(W.split^=1);p.st='line';}}
+    else if(p.st==='line'){const l=LN[p.line],G=W.g[p.line];
+      if(Math.abs(p.y-l.y)>1){const d=Math.sign(l.y-p.y);p.y+=d*VP*dt;p.x-=VP*.5*dt;if(Math.sign(l.y-p.y)!==d)p.y=l.y;continue;}
+      const ahead=W.p.filter(q=>q!==p&&q.line===p.line&&(q.st==='line'||q.st==='head')&&q.x<p.x).reduce((m,q)=>Math.max(m,q.x),-Infinity);
+      const lim=Math.max(ahead+P+2,H+P/2);p.x=Math.max(p.x-VP*dt,lim);p.a*=.97;
+      if(!p.cam&&p.x<=l.cam){p.cam=true;p.flash=.3;
+        if(W.pend.cam[p.line]>0){W.pend.cam[p.line]--;p.st='rej';p.rt=0;p.dy=p.line?-1:1;W.st.cam++;logMsg(`Camera ${p.line+1} judged pouch #${p.id} NG → kicked off`,`Camera ${p.line+1} đánh giá túi #${p.id} NG → bị gạt ra`);continue;}}
+      if(p.x<=H+P/2+.5){p.st='head';}}
+    else if(p.st==='rej'){p.rt+=dt;p.y+=p.dy*120*dt;}
+    if(p.flash)p.flash=Math.max(0,p.flash-dt);}
+  // servo grouping: index exactly one pouch width each time a pouch waits at the head
+  W.g.forEach((G,i)=>{
+    if(G.moving>0){const T=.22;const u0=1-G.moving/T;G.moving=Math.max(0,G.moving-dt);const u1=1-G.moving/T;const d=(ease(u1)-ease(u0))*P;
+      G.items.forEach(p=>p.x-=d);G.off+=d;if(G.moving===0){G.items.forEach(p=>p.x=Math.round(p.x*2)/2);} return;}
+    const head=W.p.find(p=>p.st==='head'&&p.line===i);
+    if(head&&G.items.length<4&&W.r[i].state!=='pick'){head.st='group';head.a=0;G.items.push(head);G.moving=.22;}
+  });
+  W.p=W.p.filter(p=>!(p.st==='rej'&&p.rt>.8)&&p.st!=='gone');
+}
+/* ---- robots ---- */
+function robotStep(r){const l=LN[r.i],G=W.g[r.i];
+  const mv=(to,dur,next)=>{r.from={x:r.x,y:r.y};r.to=to;r.t0=W.t;r.dur=dur;r.state='mv';r.next=next;};
+  if(r.state==='mv'){const u=Math.min(1,(W.t-r.t0)/r.dur);r.x=r.from.x+(r.to.x-r.from.x)*ease(u);r.y=r.from.y+(r.to.y-r.from.y)*ease(u);
+    r.held.forEach((p,j)=>{p.x=r.x+(1.5-j)*P;p.y=r.y;});if(u>=1){r.state=r.next;r.t0=W.t;}return;}
+  if(r.state==='idle'){if(r.stop)return;const c=stationCarton(r.i);
+    if(G.items.length===4&&G.moving===0&&c){const cxp=(G.items[0].x+G.items[3].x)/2;mv({x:cxp,y:l.y},.5,'pick');}return;}
+  if(r.state==='pick'){if(W.t-r.t0<.25)return;
+    if(r.failPick>0){r.failPick--;G.items.forEach(p=>{p.st='rej';p.rt=0;p.dy=r.i?-1:1;});G.items=[];
+      logMsg(`R${r.i+1}: vacuum not confirmed on all 4 cups after pick → group released, robot waits for the next group (carton unchanged)`,`R${r.i+1}: sau khi gắp không đủ chân không 4 giác → nhả nhóm túi, chờ nhóm tiếp theo (thùng không bị ảnh hưởng)`);
+      mv({x:l.rob.x-70,y:l.y},.4,'idle');return;}
+    r.held=G.items;G.items=[];r.held.forEach(p=>p.st='held');W.st.picked+=4;
+    const c=stationCarton(r.i);mv({x:c.x,y:c.y},.65,'place');return;}
+  if(r.state==='place'){const c=stationCarton(r.i);
+    if(r.failPlace>0){r.failPlace--;c.ng=true;r.held.forEach(p=>{p.st='rej';p.rt=0;p.dy=r.i?-1:1;});r.held=[];
+      logMsg(`R${r.i+1}: vacuum lost before placing → pouches dropped, carton #${c.id} marked <b style="color:#ff6b6b">NG</b> → leaves now, no vibration, bypasses the sealer`,`R${r.i+1}: mất chân không trước khi đặt → bỏ túi, thùng #${c.id} gắn <b style="color:#ff6b6b">NG</b> → ra ngay, không rung, không qua máy dán`);
+      releaseCarton(c);mv({x:l.rob.x-70,y:l.y},.5,'idle');return;}
+    if(W.t-r.t0<.15)return;
+    r.held.forEach(p=>p.st='gone');r.held=[];c.n++;
+    if(c.n>=10){logMsg(`R${r.i+1}: carton #${c.id} full (40 pouches) · ID = OK`,`R${r.i+1}: thùng #${c.id} đủ (40 túi) · ID = OK`);releaseCarton(c);}
+    mv({x:l.rob.x-70,y:l.y},.5,'idle');}
+}
+function releaseCarton(c){c.state='move';c.k++;}
+/* ---- cartons ---- */
+function spawnCartons(dt){W.cspawn-=dt;if(W.cspawn>0)return;
+  const need=[0,1].map(i=>W.c.filter(c=>c.line===i&&(c.state==='move'||c.state==='fill'||c.state==='hold')&&c.k<=3&&c.path===c.supply).length);
+  const i=need[0]<=need[1]?0:1;if(need[i]>=3)return;
+  const near=W.c.some(c=>dist(c,{x:330,y:330})<GAP+4);if(near)return;
+  const path=cartonPath(i);const c={id:W.cid++,line:i,x:330,y:330,path,supply:path,k:1,n:0,ng:false,state:'move',hold:0};W.c.push(c);W.cspawn=1.2;}
+function stepCartons(dt){
+  spawnCartons(dt);
+  for(const c of W.c){
+    if(c.state==='fill'||c.state==='gone')continue;
+    if(c.state==='hold'){c.hold-=dt;if(c.vibing)c.jit=(Math.random()-.5)*4;if(c.hold<=0){c.state='move';c.vibing=false;c.jit=0;c.k++;}continue;}
+    if(c.state==='wait29'){if(W.lock29===null){W.lock29=c.id;c.path=c.ng?ngPath(c.line):okPath(c.line);c.k=0;c.state='move';}continue;}
+    const tg=c.path[c.k];if(!tg){c.state='gone';continue;}
+    const dx=tg[0]-c.x,dy=tg[1]-c.y,d=Math.hypot(dx,dy),s=Math.min(d,VC*dt);
+    const nx=c.x+(d?dx/d*s:0),ny=c.y+(d?dy/d*s:0);
+    const lay=q=>q.path===q.supply&&q.k<=1?1:0;const blocked=W.c.some(o=>o!==c&&o.state!=='gone'&&lay(o)===lay(c)&&Math.hypot(o.x-nx,o.y-ny)<GAP&&Math.hypot(o.x-nx,o.y-ny)<Math.hypot(o.x-c.x,o.y-c.y));
+    if(blocked)continue;c.x=nx;c.y=ny;
+    if(d-s<.5){const tag=tg[2];
+      if(tag==='station'&&c.n<10&&!c.ng&&c.k===3&&c.path===c.supply){c.state='fill';continue;}
+      if(tag==='vib'){if(!c.ng){c.state='hold';c.hold=2.0;c.vibing=true;continue;}}
+      if(tag==='lock'){c.state='wait29';continue;}
+      if(tag==='release'){if(W.lock29===c.id)W.lock29=null;}
+      if(tag==='seal'){c.sealed=true;c.state='hold';c.hold=.8;continue;}
+      if(tag==='exitok'){c.state='gone';W.st.ok++;logMsg(`Carton #${c.id} vibrated, sealed, weighed and date-checked · ID = <b style="color:#5ee39a">OK</b> → to pallet`,`Thùng #${c.id} đã rung, dán, cân và kiểm tra date · ID = <b style="color:#5ee39a">OK</b> → ra pallet`);continue;}
+      if(tag==='exitng'){c.state='gone';W.st.ng++;logMsg(`Carton #${c.id} ID = <b style="color:#ff6b6b">NG</b> → up conveyor 29 to the manual line and rotary table for rework`,`Thùng #${c.id} ID = <b style="color:#ff6b6b">NG</b> → lên băng 29 sang line thủ công và bàn xoay để xử lý`);continue;}
+      c.k++;}
+  }
+  W.c=W.c.filter(c=>c.state!=='gone');
+}
+function step(dt){W.t+=dt;stepPouches(dt);W.r.forEach(robotStep);stepCartons(dt);}
+/* ---------- draw ---------- */
+let S=1,X0=40,Y0=180;
+function fit(){const w=cv.clientWidth||1100;const h=Math.round(w*0.38);const dpr=Math.min(devicePixelRatio||1,2);cv.width=w*dpr;cv.height=h*dpr;S=Math.min(cv.width/1960,cv.height/740);}
+const X=x=>(x-X0)*S,Y=y=>(y-Y0)*S;
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h);}
+function lab(t,x,y,al,col){cx.textAlign=al||'left';cx.fillStyle=col||'#8e9ab8';cx.fillText(T(t),X(x),Y(y));cx.textAlign='left';}
+function seg(pts,w,col){cx.strokeStyle=col;cx.lineWidth=w*S;cx.lineJoin='round';cx.lineCap='butt';cx.beginPath();pts.forEach(([x,y],k)=>k?cx.lineTo(X(x),Y(y)):cx.moveTo(X(x),Y(y)));cx.stroke();}
+function draw(){const dpr=Math.min(devicePixelRatio||1,2);cx.clearRect(0,0,cv.width,cv.height);cx.font=`${11*dpr}px Inter,sans-serif`;
+  // cell frame
+  cx.strokeStyle='rgba(201,211,234,.18)';cx.lineWidth=2*dpr;cx.strokeRect(X(1075),Y(485),545*S,395*S);
+  // carton conveyors
+  seg([[300,330],[1560,330],[1560,850]],62,'#3a2a1e');seg([[1560,550],[1120,550],[X29,550]],62,'#2b2235');seg([[1560,840],[1100,840],[X29,840]],62,'#2b2235');
+  seg([[X29,880],[X29,300],[880,250],[MAN.x,250]],70,'#24304d');seg([[X29,YJ],[EXIT-20,YJ]],70,'#24304d');
+  LN.forEach((l,i)=>{const y=l.st.y;cx.fillStyle='rgba(255,179,138,.13)';cx.fillRect(X(l.vib-45),Y(y-40),90*S,80*S);lab(i?'Vibrator 2':'Vibrator 1',l.vib,y+(i?-48:62),'center');});
+  cx.fillStyle='rgba(255,255,255,.07)';cx.fillRect(X(SEAL-60),Y(YJ-50),120*S,100*S);lab('Sealer',SEAL,YJ-58,'center');
+  cx.fillStyle='rgba(255,255,255,.05)';cx.fillRect(X(CHK-45),Y(YJ-50),90*S,100*S);lab('Weigh + date',CHK,YJ+68,'center');
+  cx.strokeStyle='rgba(255,107,107,.5)';cx.lineWidth=2*dpr;cx.beginPath();cx.arc(X(MAN.x+30),Y(MAN.y),45*S,0,7);cx.stroke();lab('Manual line · rotary table (NG rework)',MAN.x-380,MAN.y-42,'left','#ff9b9b');
+  lab('Carton supply',600,318);lab('29',X29+40,880);lab('→ Pallet',EXIT,YJ-42);
+  // pouch conveyors
+  seg([[MAIN.x0,MAIN.y],[MAIN.split,MAIN.y]],60,'#1b2742');
+  cx.strokeStyle='#ffb38a';cx.lineWidth=2.5*dpr;cx.strokeRect(X(MAIN.md-25),Y(MAIN.y-42),50*S,84*S);lab('Metal detector',MAIN.md,MAIN.y+62,'center');
+  lab('From filler',MAIN.x0-10,MAIN.y-40,'right');
+  LN.forEach((l,i)=>{seg([[MAIN.split,MAIN.y],[1650,l.y],[H,l.y]],60,'#1b2742');
+    const G=W.g[i];seg([[H,l.y],[H-4*P-14,l.y]],64,'#2d4170');
+    cx.strokeStyle='rgba(255,255,255,.18)';cx.lineWidth=1*dpr;for(let x=H-((G.off%12)+12)%12;x>H-4*P-14;x-=12){cx.beginPath();cx.moveTo(X(x),Y(l.y-30));cx.lineTo(X(x),Y(l.y+30));cx.stroke();}
+    cx.fillStyle='rgba(255,179,138,.14)';cx.fillRect(X(l.cam-20),Y(l.y-32),40*S,64*S);
+    lab(`FHV7 · cam ${i+1}`,l.cam+28,l.y+(i?-40:50),'left','#ffb38a');
+    lab(`Servo group M${i?19:13}`,H-4*P-24,l.y+4,'right');
+    lab(`Line ${i+1}`,1600,l.y+(i?-40:50),'center');});
+  // cartons
+  for(const c of W.c){const x=c.x+(c.jit||0);cx.fillStyle='#b98a52';rr(X(x-CS/2),Y(c.y-CS/2),CS*S,CS*S,3*dpr);cx.fill();
+    cx.fillStyle='#8c6436';cx.fillRect(X(x-CS/2+5),Y(c.y-CS/2+5),(CS-10)*S,(CS-10)*S);
+    const fh=(CS-10)*Math.min(1,c.n/10);cx.fillStyle=c.sealed?'#d9b98a':'#f3efe6';cx.fillRect(X(x-CS/2+5),Y(c.y+CS/2-5-fh),(CS-10)*S,fh*S);
+    if(c.sealed){cx.fillStyle='#c9a16b';cx.fillRect(X(x-4),Y(c.y-CS/2),8*S,CS*S);}
+    cx.fillStyle='#14213d';cx.font=`700 ${9.5*dpr}px Inter,sans-serif`;cx.textAlign='center';cx.fillText(`${c.n}/10`,X(x),Y(c.y)+3*dpr);
+    if(c.ng||c.n>=10){cx.fillStyle=c.ng?'#e03131':'#1f9d6b';rr(X(x-26),Y(c.y-CS/2-15),52*S,14*S,3*dpr);cx.fill();cx.fillStyle='#fff';cx.font=`700 ${8.5*dpr}px Inter,sans-serif`;cx.fillText(`#${c.id} ${c.ng?'NG':'OK'}`,X(x),Y(c.y-CS/2-4));}
+    if(c.vibing){cx.strokeStyle='#ffb38a';cx.lineWidth=2*dpr;cx.strokeRect(X(x-CS/2-4),Y(c.y-CS/2-4),(CS+8)*S,(CS+8)*S);}
+    cx.textAlign='left';cx.font=`${11*dpr}px Inter,sans-serif`;}
+  // pouches
+  for(const p of W.p){if(p.st==='gone')continue;const bad=p.st==='rej';const col=bad?'#ff6b6b':(p.cam||p.st==='group'||p.st==='held'||p.st==='head')?'#f4f1e8':'#9aa3b6';
+    cx.save();cx.translate(X(p.x),Y(p.y));cx.rotate(p.a||0);cx.globalAlpha=bad?Math.max(0,1-p.rt*1.2):1;cx.fillStyle=col;rr(-10*S,-18*S,20*S,36*S,3*S);cx.fill();
+    cx.fillStyle='#e03131';cx.globalAlpha*=.85;cx.fillRect(-10*S,-4*S,20*S,7*S);cx.restore();
+    if(p.flash){cx.strokeStyle='#ffb38a';cx.lineWidth=2*dpr;cx.strokeRect(X(p.x-14),Y(p.y-22),28*S,44*S);}}
+  // robots
+  W.r.forEach((r,i)=>{const l=LN[i],bx=l.rob.x,by=l.rob.y,L1=62,L2=62;let dx=r.x-bx,dy=r.y-by,d=Math.hypot(dx,dy);const md=L1+L2-1;if(d>md){dx*=md/d;dy*=md/d;d=md;}
+    const a=Math.atan2(dy,dx),cc=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*Math.max(d,1)))));const th=a+(i?-1:1)*cc;
+    const ex=bx+L1*Math.cos(th),ey=by+L1*Math.sin(th),tx=bx+dx,ty=by+dy;cx.lineCap='round';
+    cx.strokeStyle='rgba(0,0,0,.35)';cx.lineWidth=20*S;cx.beginPath();cx.moveTo(X(bx)+5*dpr,Y(by)+5*dpr);cx.lineTo(X(ex)+5*dpr,Y(ey)+5*dpr);cx.lineTo(X(tx)+5*dpr,Y(ty)+5*dpr);cx.stroke();
+    cx.strokeStyle='#dfe4ee';cx.beginPath();cx.moveTo(X(bx),Y(by));cx.lineTo(X(ex),Y(ey));cx.stroke();cx.strokeStyle='#c4cbda';cx.lineWidth=16*S;cx.beginPath();cx.moveTo(X(ex),Y(ey));cx.lineTo(X(tx),Y(ty));cx.stroke();
+    cx.fillStyle=RC[i];cx.beginPath();cx.arc(X(bx),Y(by),17*S,0,7);cx.fill();
+    cx.fillStyle='rgba(20,33,61,.85)';cx.strokeStyle=RC[i];cx.lineWidth=2*dpr;rr(X(tx-2*P-4),Y(ty-16),(4*P+8)*S,32*S,4*S);cx.fill();cx.stroke();
+    for(let j=0;j<4;j++){cx.fillStyle=r.held.length?RC[i]:'#3a4766';cx.beginPath();cx.arc(X(tx+(1.5-j)*P),Y(ty),6*S,0,7);cx.fill();}
+    cx.fillStyle='#fff';cx.font=`700 ${11*dpr}px Inter,sans-serif`;cx.textAlign='center';cx.fillText(`R${i+1}`,X(bx),Y(by)+4*dpr);
+    if(r.stop){cx.fillStyle='#ffd5bf';cx.fillText(T('stopped'),X(bx+60),Y(by+(i?-28:36)));}
+    cx.textAlign='left';cx.font=`${11*dpr}px Inter,sans-serif`;});
+}
+/* ---------- HUD / controls ---------- */
+function hud(){const s=W.st;const tm=Math.max(W.t-W.t0,1)/60;
+  const rows=[[s.in,'pouches in'],[s.metal+s.cam,'pouches rejected'],[s.picked,'pouches picked'],[s.ok,'cartons OK'],[s.ng,'cartons NG → rework'],[(s.picked/tm).toFixed(0),'picks / min (pouches)']];
+  document.getElementById('simStats').innerHTML=rows.map(([a,b])=>`<div><strong>${a}</strong><span>${T(b)}</span></div>`).join('');
+  if(logDirty){document.getElementById('simLog').innerHTML=W.log.map(l=>`<div>${l[LANG]}</div>`).join('');logDirty=false;}}
+function segSet(id,v){[...document.getElementById(id).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(v)));}
+function setPlaying(p){SIM.play=p;const b=document.getElementById('playBtn');b.__en=p?'Pause':'Play';b.textContent=T(b.__en);}
+document.getElementById('rateSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SIM.rate=+b.dataset.v;segSet('rateSeg',SIM.rate);reset();});
+document.getElementById('tSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SIM.ts=+b.dataset.v;segSet('tSeg',SIM.ts);});
+document.getElementById('playBtn').onclick=()=>setPlaying(!SIM.play);
+let toastT=0;function toast(m,v){const t=document.getElementById('toast');t.textContent=LANG==='vi'&&v?v:m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);}
+function inject(k){
+  if(k==='metal'){W.pend.metal++;toast('Next pouch from the filler contains metal','Túi kế tiếp từ máy chiết có kim loại');}
+  if(k==='cam'){W.pend.cam[1]++;toast('Camera 2 will judge its next pouch NG','Camera 2 sẽ đánh giá túi kế tiếp NG');}
+  if(k==='pick'){W.r[0].failPick++;toast('R1 will lose vacuum on its next pick','R1 sẽ mất chân không ở lần gắp tới');}
+  if(k==='place'){W.r[1].failPlace++;toast('R2 will lose vacuum before its next place','R2 sẽ mất chân không trước lần đặt tới');}
+  if(k==='stop'){const r=W.r[0];r.stop=!r.stop;document.getElementById('fStop').__en=r.stop?'Restart R1':'Stop R1 (carton change)';document.getElementById('fStop').textContent=T(document.getElementById('fStop').__en);
+    logMsg(r.stop?'R1 stopped → shutters route every pouch to line 2':'R1 restarted → pouches shared between both lines',r.stop?'R1 dừng → shutter chuyển toàn bộ túi sang line 2':'R1 chạy lại → túi được chia cho cả hai line');}
+  setPlaying(true);}
+document.getElementById('fMetal').onclick=()=>inject('metal');document.getElementById('fCam').onclick=()=>inject('cam');
+document.getElementById('fPick').onclick=()=>inject('pick');document.getElementById('fPlace').onclick=()=>inject('place');document.getElementById('fStop').onclick=()=>inject('stop');
+reset();fit();addEventListener('resize',fit);
+let last=performance.now(),hudT=0,visible=true;
+new IntersectionObserver(es=>{visible=es[0].isIntersecting;},{threshold:0}).observe(cv);
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(SIM.play&&visible){let rem=dt*SIM.ts;while(rem>0){const h=Math.min(rem,1/60);step(h);rem-=h;}}
+  if(visible)draw();hudT+=dt;if(hudT>.25){hudT=0;hud();}}
+requestAnimationFrame(loop);
+
+document.getElementById('langBtn').onclick=()=>setLang(LANG==='en'?'vi':'en');
+showArch('nj');setLang(LANG);
+const links=[...document.querySelectorAll('nav.toc a')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));});},{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('section[id]').forEach(s=>io.observe(s));
+}
+</script>
+</body>
+</html>
