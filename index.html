@@ -16,7 +16,10 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Lê Văn Thắng – Automation Engineer">
 <meta property="og:description" content="Robot cells, vision systems, PLC and safety programming for packaging lines. Projects for P&amp;G and Ajinomoto plants in Vietnam.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2314213d'/%3E%3Cpath d='M16 18h32v8H36v22h-8V26H16z' fill='%23e8590c'/%3E%3C/svg%3E">
+<meta property="og:site_name" content="LEVI.ENGINE">
+<!-- Logo LV ở tab trình duyệt và khi lưu ra màn hình điện thoại -->
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -43,8 +46,9 @@ h2{font-size:clamp(30px,4vw,44px);font-weight:800;margin-bottom:18px;max-width:2
 /* Thanh điều hướng */
 .top{position:sticky;top:0;z-index:20;background:rgba(246,244,239,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
 .top .wrap{display:flex;align-items:center;gap:6px;min-height:60px}
-.brand{font:800 17px var(--disp);color:var(--ink);text-decoration:none;margin-right:auto;white-space:nowrap}
-.brand b{color:var(--accent-hi)}
+.brand{display:block;margin-right:auto;padding:6px 0;line-height:0}
+.brand img{height:22px;width:auto}
+@media (max-width:420px){.brand img{height:18px}}
 .links{display:flex;gap:2px;overflow-x:auto}
 .links a{flex:none;padding:8px 12px;border-radius:6px;font:600 14px var(--body);color:var(--soft);text-decoration:none}
 .links a:hover{background:var(--ink);color:#fff}
@@ -135,7 +139,7 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#">Lê Văn Thắng<b>.</b></a>
+    <a class="brand" href="#" aria-label="LEVI.ENGINE – Lê Văn Thắng"><img src="logo.png" alt="LEVI.ENGINE" width="185" height="22"></a>
     <nav class="links" aria-label="Sections">
       <a href="#projects"><span lang="en">Projects</span><span lang="vi">Dự án</span></a>
       <a href="#approach"><span lang="en">How I work</span><span lang="vi">Cách làm việc</span></a>
@@ -152,7 +156,7 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
 <section class="hero">
   <div class="wrap">
     <div class="meta">
-      <span>AUTOMATION ENGINEER</span>
+      <span>LÊ VĂN THẮNG · AUTOMATION ENGINEER</span>
       <span>ROBOT · VISION · PLC · SAFETY</span>
       <span lang="en">Vietnam</span><span lang="vi">Việt Nam</span>
     </div>
@@ -348,7 +352,7 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
 </section>
 </main>
 
-<footer><div class="wrap">© <span id="yr">2026</span> Lê Văn Thắng · Automation Engineer</div></footer>
+<footer><div class="wrap">© <span id="yr">2026</span> Lê Văn Thắng · LEVI.ENGINE</div></footer>
 
 <script>
 (function(){
