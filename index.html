@@ -15,7 +15,7 @@
 <meta name="description" content="Portfolio of Lê Văn Thắng, automation engineer: robot cells, vision systems, PLC and safety programming for packaging lines.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Lê Văn Thắng – Automation Engineer">
-<meta property="og:description" content="Robot cells, vision systems, PLC and safety programming for packaging lines. Projects for P&amp;G, Ajinomoto and Binh Minh Plastics plants in Vietnam.">
+<meta property="og:description" content="Robot cells, vision systems, PLC and safety programming for packaging lines. Projects for P&amp;G, Ajinomoto, Binh Minh Plastics and Intel.">
 <meta property="og:site_name" content="LEVI.ENGINE">
 <!-- Logo LV ở tab trình duyệt và khi lưu ra màn hình điện thoại -->
 <link rel="icon" type="image/png" href="favicon.png">
@@ -158,13 +158,13 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
   <div class="wrap">
     <div class="meta">
       <span>LÊ VĂN THẮNG · AUTOMATION ENGINEER</span>
-      <span>ROBOT · VISION · PLC · SAFETY</span>
+      <span>ROBOT · AMR · VISION · PLC · SAFETY</span>
       <span lang="en">Vietnam</span><span lang="vi">Việt Nam</span>
     </div>
     <h1 lang="en">Robots, vision and PLCs for <em>packaging lines</em>.</h1>
     <h1 lang="vi">Robot, camera và PLC cho <em>dây chuyền đóng gói</em>.</h1>
-    <p class="lede" lang="en">I'm Lê Văn Thắng, an automation engineer. Since 2022 I have delivered robot and vision cells for P&amp;G, Ajinomoto and Binh Minh Plastics plants in Vietnam — from concept and electrical design to PLC, robot and safety programming, documentation and operator training.</p>
-    <p class="lede" lang="vi">Tôi là Lê Văn Thắng, kỹ sư tự động hóa. Từ năm 2022, tôi thực hiện các hệ thống robot và camera cho nhà máy của P&amp;G, Ajinomoto và Nhựa Bình Minh tại Việt Nam — từ lên ý tưởng, thiết kế điện đến lập trình PLC, robot, an toàn, viết tài liệu và đào tạo vận hành.</p>
+    <p class="lede" lang="en">I'm Lê Văn Thắng, an automation engineer. Since 2022 I have delivered robot and vision cells for P&amp;G, Ajinomoto and Binh Minh Plastics plants in Vietnam — from concept and electrical design to PLC, robot and safety programming, documentation and operator training. I also led a mobile-manipulator (AMR + cobot) project for Intel.</p>
+    <p class="lede" lang="vi">Tôi là Lê Văn Thắng, kỹ sư tự động hóa. Từ năm 2022, tôi thực hiện các hệ thống robot và camera cho nhà máy của P&amp;G, Ajinomoto và Nhựa Bình Minh tại Việt Nam — từ lên ý tưởng, thiết kế điện đến lập trình PLC, robot, an toàn, viết tài liệu và đào tạo vận hành. Tôi cũng là trưởng dự án robot di động có tay gắp (AMR + cobot) cho Intel.</p>
     <div class="btns">
       <a class="btn primary" href="#projects"><span lang="en">See projects</span><span lang="vi">Xem dự án</span> ↓</a>
       <a class="btn" href="cv.pdf" target="_blank" rel="noopener"><span lang="en">CV (PDF)</span><span lang="vi">Tải CV (PDF)</span></a>
@@ -187,6 +187,28 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
     <h2 lang="vi">Dây chuyền thật, kết quả đo được.</h2>
 
     <div class="cards">
+      <!-- Dự án nổi bật: có trang case study riêng + mô hình 3D -->
+      <article class="card feature">
+        <div>
+          <div class="where"><span lang="en">INTEL · CLEANROOM · PROJECT LEAD</span><span lang="vi">INTEL · PHÒNG SẠCH · TRƯỞNG DỰ ÁN</span></div>
+          <h3 lang="en">Mobile manipulator (MoMa)</h3>
+          <h3 lang="vi">Robot di động có tay gắp (MoMa)</h3>
+          <p lang="en">An Omron LD-250 AMR carrying a TM14S cobot to move ESD-sensitive chips between cleanroom stations. One safety controller ties both robots together, so any E-stop, scanner trip or PLC fault stops the whole machine on whichever side the arm works. I led the project for the build subcontractor: design control, reviews with Intel and Omron, procurement, assembly and installation.</p>
+          <p lang="vi">Robot tự hành Omron LD-250 mang cobot TM14S chuyển chip nhạy tĩnh điện giữa các trạm trong phòng sạch. Một bộ điều khiển an toàn liên kết cả hai robot, nên bất kỳ E-stop, laser an toàn hay lỗi PLC nào cũng dừng toàn máy, dù tay robot đang làm việc ở mặt nào. Tôi là trưởng dự án phía nhà thầu chế tạo: kiểm soát thiết kế, chủ trì review với Intel và Omron, mua hàng, lắp ráp và lắp đặt.</p>
+          <div class="chips"><span>Omron LD-250 AMR</span><span>TM14S cobot</span><span>NX102 PLC</span><span>G9SP safety</span><span>OS32C scanners</span><span>ESD · cleanroom</span></div>
+          <div class="btns" style="margin-top:0">
+            <a class="btn primary" href="moma-intel.html"><span lang="en">Open the interactive case study</span><span lang="vi">Xem case study tương tác</span> →</a>
+            <a class="btn" href="moma-3d.html"><span lang="en">View the 3D model</span><span lang="vi">Xem mô hình 3D</span></a>
+          </div>
+        </div>
+        <div class="mini">
+          <div><strong>250</strong><span lang="en">kg AMR payload</span><span lang="vi">kg tải của AMR</span></div>
+          <div><strong>14</strong><span lang="en">kg cobot, 1,100 mm reach</span><span lang="vi">kg cobot, tầm với 1.100 mm</span></div>
+          <div><strong>4</strong><span lang="en">working sides, each guarded</span><span lang="vi">mặt làm việc, mặt nào cũng được bảo vệ</span></div>
+          <div><strong>1</strong><span lang="en">battery for AMR, arm and controls</span><span lang="vi">pin cấp cho AMR, tay robot và điều khiển</span></div>
+        </div>
+      </article>
+
       <!-- Dự án nổi bật: có trang case study riêng -->
       <article class="card feature">
         <div>
@@ -315,15 +337,15 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
       <div class="skill"><h3 lang="en">PLC &amp; motion</h3><h3 lang="vi">PLC &amp; chuyển động</h3>
         <div class="chips"><span>Omron Sysmac Studio</span><span>NJ501-R</span><span>Ladder</span><span>Structured Text</span><span>1S servo</span></div></div>
       <div class="skill"><h3 lang="en">Robotics</h3><h3 lang="vi">Robot</h3>
-        <div class="chips"><span>Omron V+</span><span>SCARA i4</span><span>Conveyor tracking</span><span>Pick &amp; place</span></div></div>
+        <div class="chips"><span>Omron V+</span><span>SCARA i4</span><span>Omron LD-250 AMR</span><span>TM cobot</span><span>Conveyor tracking</span><span>Pick &amp; place</span></div></div>
       <div class="skill"><h3 lang="en">Vision</h3><h3 lang="vi">Camera (vision)</h3>
         <div class="chips"><span>Omron FHV7</span><span>Pouch detection</span><span>Shape check</span><span>Defect reject</span><span>TCP socket</span></div></div>
       <div class="skill"><h3 lang="en">Safety</h3><h3 lang="vi">An toàn</h3>
-        <div class="chips"><span>NX-SL safety CPU</span><span>FSoE</span><span>STO</span><span>Guard locking</span></div></div>
+        <div class="chips"><span>NX-SL safety CPU</span><span>G9SP</span><span>OS32C scanner</span><span>FSoE</span><span>STO</span><span>Guard locking</span></div></div>
       <div class="skill"><h3 lang="en">HMI &amp; networks</h3><h3 lang="vi">HMI &amp; mạng</h3>
         <div class="chips"><span>NA5 HMI</span><span>VB.NET</span><span>EtherCAT</span><span>EtherNet/IP</span><span>Modbus RTU</span><span>Siemens S7-1500 link</span></div></div>
       <div class="skill"><h3 lang="en">Design &amp; documents</h3><h3 lang="vi">Thiết kế &amp; tài liệu</h3>
-        <div class="chips"><span lang="en">Electrical design</span><span lang="vi">Thiết kế điện</span><span lang="en">Manuals</span><span lang="vi">Hướng dẫn vận hành</span><span lang="en">Operator training</span><span lang="vi">Đào tạo vận hành</span></div></div>
+        <div class="chips"><span lang="en">Electrical design</span><span lang="vi">Thiết kế điện</span><span lang="en">Manuals</span><span lang="vi">Hướng dẫn vận hành</span><span lang="en">Operator training</span><span lang="vi">Đào tạo vận hành</span><span lang="en">Project lead</span><span lang="vi">Quản lý dự án</span><span lang="en">Design reviews</span><span lang="vi">Review thiết kế</span></div></div>
     </div>
   </div>
 </section>

@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobile Manipulator (MoMa) – Intel</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="claude:search" content="Engineering portfolio case study by Thắng LV of a mobile manipulator (MoMa) for Intel: an Omron LD-250 autonomous mobile robot carrying an Omron TM14S collaborative robot, vision, laser displacement and force sensors, with an NX102 PLC and a G9SP safety controller that stops both robots on any E-stop, safety-scanner trip or PLC failure, and protects all four sides of the robot. Includes build-up, control architecture, power tree, safety design, a live 2D safety logic simulation and role. English and Vietnamese.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+
+/* One light theme: an engineering case-study printed on drafting paper. */
+:root{color-scheme:light;--bg:#f6f4ef;--paper:#fffdf8;--ink:#14213d;--soft:#55607a;--rule:#d9d4c7;--accent:#e8590c;--accent-soft:#fde5d6;--r1:#1f9d6b;--r2:#2f6fde;--r3:#c2367a;--r4:#8a5cd6;--disp:"Inter Tight",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--disp);line-height:1.12;margin:0;letter-spacing:-.01em}
+p{margin:0 0 1em}
+a{color:var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+section{padding:88px 0;border-top:1px solid var(--rule)}
+.kicker{font:600 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+h2{font-size:clamp(30px,4vw,44px);font-weight:800;margin-bottom:18px;max-width:20ch}
+.lede{font-size:19px;color:var(--soft);max-width:62ch}
+code,.mono{font-family:var(--mono);font-size:.86em}
+
+
+.hero{padding:72px 0 64px;border-top:0;background:radial-gradient(circle at 85% 20%,#fde5d6 0,transparent 42%),linear-gradient(transparent 31px,rgba(20,33,61,.05) 32px) 0 0/32px 32px,linear-gradient(90deg,transparent 31px,rgba(20,33,61,.05) 32px) 0 0/32px 32px}
+.hero h1{font-size:clamp(40px,6.4vw,76px);font-weight:800;max-width:16ch;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 26px;font:500 14px var(--mono);color:var(--soft)}
+.hero .lede{margin-top:22px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:44px;border:1px solid var(--ink);background:var(--paper)}
+.stats div{padding:20px 22px;border-right:1px solid var(--rule)}
+.stats div:last-child{border-right:0}
+.stats strong{display:block;font:800 clamp(30px,3.6vw,44px)/1 var(--disp);letter-spacing:-.02em}
+.stats span{font-size:14px;color:var(--soft)}
+@media (max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(2){border-right:0}.stats div:nth-child(-n+2){border-bottom:1px solid var(--rule)}}
+nav.toc{position:sticky;top:0;z-index:20;background:rgba(246,244,239,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.toc a{flex:none;padding:8px 12px;border-radius:6px;font:600 14px var(--body);color:var(--soft);text-decoration:none}
+nav.toc a:hover,nav.toc a.on{background:var(--ink);color:#fff}
+#langBtn{margin-left:auto;flex:none;display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;background:#fff;gap:2px}
+#langBtn span{padding:5px 11px;border-radius:999px;font:700 13px var(--mono);color:var(--soft)}
+#langBtn span.on{background:var(--ink);color:#fff}
+
+
+.two{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:start}
+@media (max-width:900px){.two{grid-template-columns:1fr;gap:28px}}
+.before-after{display:grid;gap:14px}
+.ba{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:18px 20px}
+.ba h3{font-size:17px;margin-bottom:8px}
+.ba ul{margin:0;padding-left:20px;color:var(--soft)}
+.ba.after{border-color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+
+
+.flow-svg{width:100%;height:auto;display:block;margin-top:34px;background:var(--paper);border:1px solid var(--rule);border-radius:12px}
+.flow-svg .box{fill:#fff;stroke:var(--ink);stroke-width:1.5}
+.flow-svg .hl{fill:var(--accent-soft);stroke:var(--accent)}
+.flow-svg text{font-family:var(--body);fill:var(--ink)}
+.flow-svg .t{font:700 15px var(--disp)}
+.flow-svg .s{font-size:12.5px;fill:var(--soft)}
+.flow-svg .arrow{stroke:var(--ink);stroke-width:2;fill:none;marker-end:url(#ah)}
+.flow-svg .dots{stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:0 22;fill:none;animation:march 1.2s linear infinite}
+@keyframes march{to{stroke-dashoffset:-22}}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+.steps div{border-left:3px solid var(--accent);padding:2px 0 2px 14px;font-size:15.5px;color:var(--soft)}
+.steps b{display:block;color:var(--ink);font-family:var(--disp);font-size:16px;margin-bottom:2px}
+@media (max-width:800px){.steps{grid-template-columns:1fr}}
+
+
+.arch{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;margin-top:30px;align-items:start}
+@media (max-width:980px){.arch{grid-template-columns:1fr}}
+.arch svg{width:100%;height:auto;background:var(--paper);border:1px solid var(--rule);border-radius:12px;display:block}
+.arch .n rect{fill:#fff;stroke:var(--ink);stroke-width:1.4;transition:fill .15s}
+.arch .n{cursor:pointer;outline:none}
+.arch .n:hover rect,.arch .n:focus-visible rect{fill:var(--accent-soft)}
+.arch .n.on rect{fill:var(--ink)}
+.arch .n.on text{fill:#fff}
+.arch .n text{font:600 12.5px var(--body);fill:var(--ink);pointer-events:none}
+.arch .n text.sm{font:400 11px var(--mono);fill:var(--soft)}
+.arch .n.on text.sm{fill:#c9d3ea}
+.arch .bus{stroke-width:3;fill:none}
+.arch .eip{stroke:#2f6fde}
+.arch .ecat{stroke:var(--accent)}
+.arch .lbl{font:700 12px var(--mono);letter-spacing:.05em}
+.detail{background:var(--paper);border:1px solid var(--ink);border-radius:12px;padding:20px 22px;box-shadow:4px 4px 0 var(--ink);position:sticky;top:76px}
+.detail h3{font-size:20px;margin-bottom:4px}
+.detail .tag{font:600 12px var(--mono);color:var(--accent);margin-bottom:12px}
+.detail p{font-size:15.5px;color:var(--soft);margin:0 0 .7em}
+.detail ul{margin:0;padding-left:18px;font-size:15px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font:500 13px var(--mono);color:var(--soft)}
+.legend i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}
+
+
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
+@media (max-width:980px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.feats{grid-template-columns:1fr}}
+.feat{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:22px 22px 18px;display:flex;flex-direction:column}
+.feat.big{grid-column:span 2;border-color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+@media (max-width:640px){.feat.big{grid-column:auto}}
+.feat .no{font:700 13px var(--mono);color:var(--accent)}
+.feat h3{font-size:21px;margin:6px 0 10px}
+.feat p{font-size:15.5px;color:var(--soft)}
+.feat pre{margin:auto 0 12px;padding:10px 12px;background:#14213d;color:#e8ecf5;border-radius:8px;font:400 12px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word}
+.feat pre .c{color:#ffb38a}
+.feat button{align-self:flex-start;border:1px solid var(--ink);background:#fff;border-radius:6px;padding:8px 12px;font-weight:600;font-size:14px;min-height:40px}
+.feat button:hover{background:var(--ink);color:#fff}
+.feat svg{width:100%;height:auto;margin:4px 0 14px}
+
+
+.simwrap{margin-top:30px;background:#10192e;border-radius:14px;padding:16px;color:#e8ecf5}
+.simbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid #3a4766;border-radius:8px;overflow:hidden}
+.seg button{background:transparent;border:0;border-right:1px solid #3a4766;padding:8px 12px;min-height:40px;font-weight:600;font-size:14px;color:#cfd7ea}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.simbar .lab{font:600 12px var(--mono);color:#8e9ab8;letter-spacing:.05em;text-transform:uppercase;margin-right:2px}
+.act{background:#fff;color:#14213d;border:0;border-radius:8px;padding:9px 14px;font-weight:700;font-size:14px;min-height:40px}
+.act.warn{background:#ffd5bf}
+.act:disabled{opacity:.5;cursor:default}
+#simCanvas{display:block;width:100%;height:auto;background:#0b1326;border-radius:10px;touch-action:none}
+.simstats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:#263252;border-radius:10px;overflow:hidden;margin-top:12px}
+.simstats div{background:#151f38;padding:10px 12px}
+.simstats strong{display:block;font:800 24px/1.1 var(--disp);font-variant-numeric:tabular-nums}
+.simstats span{font-size:12.5px;color:#9aa6c4}
+@media (max-width:800px){.simstats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.simlow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+@media (max-width:800px){.simlow{grid-template-columns:1fr}}
+.simlog{background:#151f38;border-radius:10px;padding:12px 14px;height:178px;overflow-y:auto;font:400 13px/1.5 var(--mono)}
+.simlog div{padding:2px 0;border-bottom:1px dashed #263252}
+.simlog b{color:#ffb38a;font-weight:600}
+.simnote{background:#151f38;border-radius:10px;padding:12px 16px;font-size:14px;color:#c7cfe3}
+.simnote h4{margin:0 0 6px;font:700 14px var(--disp);color:#fff}
+.simnote ul{margin:0;padding-left:18px}
+.robots-legend{display:flex;gap:14px;flex-wrap:wrap;font:600 13px var(--body)}
+.robots-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 14px;border-radius:8px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+
+
+.safety{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;margin-top:30px;align-items:start}
+@media (max-width:980px){.safety{grid-template-columns:1fr}}
+.safety svg{width:100%;height:auto;background:var(--paper);border:1px solid var(--rule);border-radius:12px}
+.safety svg text{font-family:var(--body);fill:var(--ink)}
+.safety ol{margin:0;padding-left:20px}
+.safety li{margin-bottom:10px;color:var(--soft);font-size:15.5px}
+.safety li b{color:var(--ink)}
+
+
+.stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:30px}
+@media (max-width:820px){.stack{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{border:1px solid var(--ink);border-radius:999px;padding:6px 12px;font:500 14px var(--body);background:#fff}
+.scope li{margin-bottom:8px}
+footer{padding:36px 0 60px;border-top:1px solid var(--rule);color:var(--soft);font-size:14px}
+
+#langBtn{margin-left:auto;flex:none;display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;background:#fff;gap:2px}
+#langBtn span{padding:5px 11px;border-radius:999px;font:700 13px var(--mono);color:var(--soft)}
+#langBtn span.on{background:var(--ink);color:#fff}
+.arch .n text.sm{font-size:10px}
+.qual{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.qual div{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;font-size:15px;color:var(--soft)}
+.qual b{display:block;color:var(--ink);font-family:var(--disp);font-size:16px;margin-bottom:3px}
+@media (max-width:800px){.qual{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hs{width:100%;border-collapse:collapse;margin-top:22px;font-size:15px;background:var(--paper);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.hs th,.hs td{padding:9px 12px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.hs th{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--soft);background:rgba(20,33,61,.04)}
+.hs td b{font-family:var(--mono);color:var(--accent)}
+.hswrap{overflow-x:auto}
+.layers{display:grid;gap:10px;margin-top:22px}
+.layer{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:start;background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px 16px}
+.layer b{font-family:var(--disp);font-size:17px}
+.layer span{color:var(--soft);font-size:15.5px}
+@media (max-width:700px){.layer{grid-template-columns:1fr}}
+.g9{background:#0f1a33;border-radius:10px;padding:14px 16px;color:#c9d3ea;font-size:13.5px}
+.g9 h4{margin:0 0 8px;color:#fff;font:700 14px var(--disp)}
+.g9 .row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:3px 0;border-bottom:1px solid rgba(201,211,234,.08)}
+.g9 .chip{font:600 11.5px var(--mono);padding:1px 8px;border-radius:999px;background:#1f2b48;color:#8e9ab8}
+.g9 .chip.ok{background:#16422e;color:#5ee39a}.g9 .chip.bad{background:#4a1d1d;color:#ff8a8a}.g9 .chip.warn{background:#4a3a12;color:#ffd27a}
+.g9 .sub{margin:10px 0 4px;font:700 11px var(--mono);letter-spacing:.06em;color:#8e9ab8;text-transform:uppercase}
+.simnote2{margin-top:14px;font-size:14.5px;color:#c9d3ea}
+.simnote2 li{margin:3px 0}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="meta"><span>Thắng LV · Project lead</span><span>CASE STUDY</span><span>Intel</span><span>AMR + cobot · cleanroom, ESD</span></div>
+    <h1>A robot arm on wheels that <em>stops itself</em> before anyone gets hurt.</h1>
+    <p class="lede">A mobile manipulator (MoMa) for handling ESD-sensitive chips: an Omron LD-250 autonomous mobile robot carries a TM14S collaborative arm with a Robotiq Hand-E gripper, vision, a laser displacement sensor and a force sensor. One battery powers everything, and a safety controller ties both robots together so that any E-stop, safety-scanner trip or PLC failure stops the whole machine — on whichever of its four sides the arm is working.</p>
+    <div class="stats">
+      <div><strong>250 kg</strong><span>LD-250 payload, autonomous navigation</span></div>
+      <div><strong>14 kg</strong><span>TM14S arm · 1,100 mm reach</span></div>
+      <div><strong>4</strong><span>working sides, each protected</span></div>
+      <div><strong>1</strong><span>battery feeding AMR, arm and controls</span></div>
+    </div>
+  </div>
+</header>
+<nav class="toc" aria-label="Sections"><div class="wrap">
+  <a href="index.html" style="color:var(--accent)">← Home</a><a href="#problem">Goal</a><a href="#flow">Build-up</a><a href="#model3d">3D model</a><a href="#arch">Architecture &amp; power</a><a href="#features">Engineering features</a><a href="#sim">Live safety simulation</a><a href="#safety">Safety I/O</a><a href="#stack">Stack &amp; role</a>
+  <button type="button" id="langBtn" aria-label="Switch language / Đổi ngôn ngữ"><span data-l="en" class="on">EN</span><span data-l="vi">VI</span></button>
+</div></nav>
+
+<section id="problem"><div class="wrap two">
+  <div>
+    <div class="kicker">01 · The goal</div>
+    <h2>Put a cobot on an AMR — and keep it safe and static-free.</h2>
+    <p class="lede">The robot moves chips between work stations in a cleanroom. An AMR and a cobot are each safe on their own, but bolted together they are a new machine: the arm can reach past the AMR's footprint, its own safety does not know the AMR is moving, and a single fault in the shared controls must never leave either robot running.</p>
+    <p>The brief also asked for the arm to work on any of the four sides, for a failed PLC or sensor to stop the robot, for ESD-safe and cleanroom-grade cabling, and for stainless front and rear panels.</p>
+  </div>
+  <div class="before-after">
+    <div class="ba"><h3>Two separate robots</h3><ul><li>AMR E-stop does not stop the arm, and the other way round</li><li>Arm safety blind to people beside the AMR</li><li>Separate power, separate controls</li></ul></div>
+    <div class="ba after"><h3>One machine</h3><ul><li>Any E-stop, scanner trip or PLC fault stops both</li><li>Scanner fields follow the side the arm works on</li><li>One battery, one cabinet, one safety controller</li></ul></div>
+  </div>
+</div></section>
+
+<section id="flow"><div class="wrap">
+  <div class="kicker">02 · Build-up</div>
+  <h2>Four layers on a 963 × 718 mm footprint.</h2>
+  <p class="lede">Everything rides on the AMR's payload bay: an electrical cabinet in the body, the arm and its tools on top, and operator controls on the panels.</p>
+  <div class="layers">
+    <div class="layer"><b>AMR · LD-250</b><span>Autonomous navigation with its own OS32C safety laser at the head, low front laser and rear sensor; 25.6 V lithium battery; docking for self-charging. Two added SICK TiM510 side lasers scan vertical planes along the sides, above the main scanning plane.</span></div>
+    <div class="layer"><b>Body · cabinet</b><span>NX102 PLC with I/O units, G9SP safety controller, G7SA safety relays, interface relays, DC-DC regulator, circuit protection, 5-port Ethernet switch, FH vision controller, cooling fan.</span></div>
+    <div class="layer"><b>Top · arm and tools</b><span>TM14S cobot with its DC control box, OnRobot HEX-H force sensor, Robotiq Hand-E gripper, ZP-L laser displacement sensor, FH camera with six lights, and a second OS32C safety scanner at the tail edge, facing opposite the AMR's own laser.</span></div>
+    <div class="layer"><b>Panels · operator</b><span>E-stop, tower light and brake release on both sides; ON / OFF, arm auto-mode lock and a LAN port at the front; fan at the rear. Every panel device plugs in, so panels come off for service.</span></div>
+  </div>
+  <div class="qual">
+    <div><b>ESD path</b>Arm base, gripper, force sensor, cabinet and frame are all bonded to the AMR body, so static drains through the drive wheels.</div>
+    <div><b>Cleanroom</b>Cable covers rated for ESD and cleanroom use; stainless 304 front and rear panels, left unpainted.</div>
+    <div><b>Heat</b>Devices over 24 W with top vents — PLC, vision controller, DC-DC, safety controller — mounted upright, with a rear fan.</div>
+    <div><b>Traceability</b>IEC wire colours, a unique label on every wire and both halves of every connector.</div>
+  </div>
+</div></section>
+
+<style>
+#model3d .m3d{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;margin-top:34px;align-items:start}
+.m3d-frame{position:relative;border:1px solid var(--ink);border-radius:12px;overflow:hidden;background:#eef0f2;aspect-ratio:13/12;box-shadow:6px 6px 0 var(--ink)}
+.m3d-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.m3d-frame.live{aspect-ratio:auto;height:clamp(440px,72vh,700px)}
+.m3d-frame iframe{width:100%;height:100%;border:0;display:block}
+#m3dLoad{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:12px 20px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:#fff;font:600 15px/1.3 var(--body);box-shadow:0 6px 20px rgba(20,33,61,.25);text-align:center}
+#m3dLoad:hover{background:var(--accent);border-color:var(--accent)}
+.m3d-side ul{margin:0 0 22px;padding:0;list-style:none;border-top:1.5px solid var(--ink)}
+.m3d-side li{padding:12px 0;border-bottom:1px solid var(--rule);font-size:15.5px}
+.m3d-open{display:inline-flex;padding:12px 20px;border-radius:8px;border:1.5px solid var(--ink);background:var(--ink);color:#fff;font:600 15px var(--body);text-decoration:none}
+.m3d-open:hover{box-shadow:3px 3px 0 var(--accent)}
+.m3d-note{font-size:14px;color:var(--soft);margin:16px 0 0}
+@media (max-width:900px){#model3d .m3d{grid-template-columns:1fr}}
+</style>
+<!-- ===== MÔ HÌNH 3D: ảnh xem trước, bấm để tải trang moma-3d.html ngay tại đây ===== -->
+<section id="model3d"><div class="wrap">
+  <div class="kicker">3D · Interactive model</div>
+  <h2>See the machine built up in 3D.</h2>
+  <p class="lede">A scroll-driven walkthrough made from the two STEP CAD files. The LD-250 base, frame, electrical cabinet, cobot bay, top plate with the second OS32C, the TM cobot and the panels are added layer by layer, followed by an exploded view and the laser coverage around the robot.</p>
+  <div class="m3d">
+    <div class="m3d-frame" id="m3dFrame">
+      <img src="moma-3d-preview.jpg" alt="3D model of the MoMa: Omron LD-250 AMR carrying a TM cobot" width="1040" height="960" loading="lazy">
+      <button type="button" id="m3dLoad" data-en="▶ Load the 3D model here · about 7 MB" data-vi="▶ Tải mô hình 3D tại đây · khoảng 7 MB">▶ Load the 3D model here · about 7 MB</button>
+    </div>
+    <div class="m3d-side">
+      <ul>
+        <li>10 assemblies · 1,080 visible parts</li>
+        <li>1,046 × 903 × 1,999 mm overall, cobot included</li>
+        <li>Merged from two CAD versions on a shared origin</li>
+        <li>Laser coverage while driving and while the arm works</li>
+      </ul>
+      <a class="m3d-open" href="moma-3d.html" data-en="Open the 3D view full screen →" data-vi="Mở mô hình 3D toàn màn hình →">Open the 3D view full screen →</a>
+      <p class="m3d-note">Drag to rotate, hover a part to see its name, scroll to step through the layers. Labels in the 3D view are in Vietnamese.</p>
+    </div>
+  </div>
+</div></section>
+<script>
+(function(){
+  /* Nhãn nút theo ngôn ngữ đang chọn (EN/VI) */
+  function label(){var l=document.documentElement.lang==='vi'?'vi':'en';document.querySelectorAll('#model3d [data-en]').forEach(function(e){e.textContent=e.getAttribute('data-'+l);});}
+  new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  document.addEventListener('DOMContentLoaded',label);
+  /* Bấm nút mới tải mô hình 3D (7 MB) */
+  document.getElementById('m3dLoad').addEventListener('click',function(){
+    var f=document.getElementById('m3dFrame');
+    f.innerHTML='<iframe src="moma-3d.html" title="MoMa 3D model" allowfullscreen></iframe>';
+    f.classList.add('live');
+  });
+})();
+</script>
+
+
+<section id="arch"><div class="wrap">
+  <div class="kicker">03 · Architecture &amp; power</div>
+  <h2>A PLC for the cell, a safety controller for the people.</h2>
+  <p class="lede">The NX102 PLC coordinates the arm, vision, lights and scanner zones and reports to the plant over Wi-Fi through the AMR. Safety never depends on it: the G9SP safety controller is hard-wired to every stop source and to the stop inputs of both robots, and it watches the PLC too. Click any device.</p>
+  <div class="arch">
+    <svg id="archSvg" viewBox="0 0 860 440" aria-label="Control architecture diagram"></svg>
+    <aside class="detail" id="archDetail" aria-live="polite"></aside>
+  </div>
+  <div class="legend"><span><i style="background:#2f6fde"></i>Ethernet</span><span><i style="background:#e8590c"></i>EtherCAT · analog</span><span><i style="background:#14213d;height:2px"></i>Hard-wired safety &amp; I/O</span></div>
+  <div class="hswrap"><table class="hs" aria-label="Power tree">
+    <tr><th>From the 25.6 V battery</th><th>Protection</th><th>Feeds</th></tr>
+    <tr><td>Circuit protector channel 1</td><td>10 A per channel</td><td>AMR core</td></tr>
+    <tr><td>Circuit protector channel 2</td><td><b>20 A</b> DC breaker</td><td>TM14S DC control box (no breaker of its own)</td></tr>
+    <tr><td>DC-DC regulator · 24 V 20 A</td><td>DC breaker</td><td>PLC, safety controller, scanner, vision, lights, relays, switch, fan</td></tr>
+    <tr><td>OFF button</td><td>—</td><td>Shuts the battery down — the single master switch</td></tr>
+  </table></div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <div class="kicker">04 · Engineering features</div>
+  <h2>What makes it work — from the design and wiring.</h2>
+  <p class="lede">Each feature comes from the delivered design: the as-built electrical drawings, the I/O tables and the design reviews. Buttons marked ▶ set up the live simulation further down.</p>
+  <div class="feats" id="feats"></div>
+</div></section>
+
+<section id="sim"><div class="wrap">
+  <div class="kicker">05 · Live safety simulation</div>
+  <h2>Walk up to the robot and see what stops.</h2>
+  <p class="lede">A top view of the MoMa serving four stations, one on each side. The PLC switches the arm scanner's fields to the side being worked; the safety controller applies the stop rules of the design. Send a person in, press an E-stop or crash the PLC, then reset.</p>
+  <div class="simwrap">
+    <div class="simbar">
+      <span><span class="lab">Playback</span> <span class="seg" id="tSeg"><button type="button" data-v="1" aria-pressed="true">1×</button><button type="button" data-v="3" aria-pressed="false">3×</button><button type="button" data-v="6" aria-pressed="false">6×</button></span></span>
+      <button type="button" class="act" id="playBtn">Pause</button>
+      <button type="button" class="act" id="resetBtn">Reset safety</button>
+    </div>
+    <div class="simbar">
+      <span class="lab">Inject</span>
+      <button type="button" class="act warn" id="fPerson">Person walks up</button>
+      <button type="button" class="act warn" id="fEs">Press side E-stop</button>
+      <button type="button" class="act warn" id="fAmr">AMR E-stop</button>
+      <button type="button" class="act warn" id="fPlc">PLC stops (watchdog)</button>
+    </div>
+    <div style="position:relative"><canvas id="simCanvas" width="1100" height="470" aria-label="Top view simulation of the mobile manipulator, its scanner fields and four stations"></canvas><div class="toast" id="toast"></div></div>
+    <div class="simstats" id="simStats"></div>
+    <div class="simlow">
+      <div class="simlog" id="simLog" aria-live="polite"></div>
+      <div class="g9" id="g9"></div>
+    </div>
+    <ul class="simnote2">
+      <li>Yellow field = warning (tower light yellow). Red field = protective: the arm pauses (Category 2) and resumes on its own when the field is clear.</li>
+      <li>E-stops, an AMR E-stop or a lost PLC watchdog stop both robots (Category 1) and stay latched until “Reset safety”.</li>
+      <li>While driving, the arm is parked inside the footprint; the AMR's laser at the head and the arm scanner at the tail face opposite ways, so each covers the other's blind wedge.</li>
+      <li>Field sizes, zone numbers and timing are illustrative; the stop rules follow the design.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section id="safety"><div class="wrap">
+  <div class="kicker">06 · Safety I/O</div>
+  <h2>Every stop source, every stop target.</h2>
+  <p class="lede">The G9SP takes ten safety inputs and drives the stop inputs of both robots through safety relays. Its standard outputs tell the PLC which source tripped, so the screen can say why the robot stopped.</p>
+  <div class="hswrap"><table class="hs" aria-label="Safety controller inputs and outputs">
+    <tr><th>Input to the safety controller</th><th>Effect</th></tr>
+    <tr><td>E-stop buttons 1 and 2 (both sides)</td><td>Stop both robots · Category 1 · latched</td></tr>
+    <tr><td>AMR E-stop out (two channels)</td><td>Stop the arm as well</td></tr>
+    <tr><td>Arm scanner OSSD</td><td>Stop the arm · protective</td></tr>
+    <tr><td>PLC watchdog pulses</td><td>Missing pulses → stop both robots</td></tr>
+    <tr><td>Force-stop request from the PLC</td><td>PLC-detected hazard → stop both robots</td></tr>
+    <tr><td>Arm E-stop status (two channels)</td><td>Arm's own E-stop reported into the chain</td></tr>
+  </table></div>
+  <div class="hswrap"><table class="hs" aria-label="Safety controller outputs">
+    <tr><th>Output</th><th>Goes to</th></tr>
+    <tr><td>Force stop · arm</td><td>Safety relay → TM14S safety inputs</td></tr>
+    <tr><td>Force stop · AMR</td><td>Safety relay → AMR E-stop chain (user E-stop input)</td></tr>
+    <tr><td>Status: E-stop, AMR, scanner</td><td>Interface relays → PLC inputs</td></tr>
+  </table></div>
+</div></section>
+
+<section id="stack"><div class="wrap">
+  <div class="kicker">07 · Stack &amp; role</div>
+  <h2>Systems and my role.</h2>
+  <div class="stack">
+    <div>
+      <h3 style="font-size:19px;margin-bottom:14px">Systems in the machine</h3>
+      <div class="chips">
+        <span>Omron LD-250 AMR</span><span>Fleet Manager · ARCL</span><span>TM14S cobot</span><span>Robotiq Hand-E gripper</span><span>NX102 PLC</span><span>G9SP safety controller</span><span>OS32C safety scanners × 2</span><span>SICK TiM510 side lasers</span><span>FH-5051 vision · 6 lights</span><span>ZP-L laser displacement</span><span>OnRobot HEX-H force sensor</span><span>EtherCAT · Ethernet</span><span>ESD grounding · cleanroom build</span>
+      </div>
+    </div>
+    <div>
+      <h3 style="font-size:19px;margin-bottom:14px">My role · Project lead</h3>
+      <ul class="scope">
+        <li><b>Context</b> — Intel ordered the solution from Omron; Omron contracted the mechanical and electrical design and build to a subcontractor, where I led the project.</li>
+        <li><b>Coordination</b> — single point of contact between Intel, Omron and the mechanical and electrical teams; consolidated every requirement so both designs met the brief</li>
+        <li><b>Design control</b> — checked the mechanical layout and the electrical design against Intel’s requirements: four working sides, stop on PLC or sensor failure, ESD and cleanroom cabling, stainless panels</li>
+        <li><b>Design reviews</b> — led the reviews with Intel and Omron and closed out the comments</li>
+        <li><b>Procurement &amp; schedule</b> — tracked purchasing and delivery of every component against the project schedule</li>
+        <li><b>Wiring &amp; assembly</b> — controlled the wiring and assembly against the drawings</li>
+        <li><b>On site</b> — led the installation team on site</li>
+      </ul>
+      <p class="note" style="font-size:14px;color:var(--soft);margin-top:10px">Robot and PLC programming was outside my scope.</p>
+    </div>
+  </div>
+</div></section>
+<footer><div class="wrap">Portfolio of <b style="color:var(--ink)">Thắng LV</b>, automation engineer · project lead on this project · Mobile manipulator (MoMa) for Intel · Figures from the delivered design and the manufacturers' manuals. The simulation is an illustrative model of the safety logic.</div></footer>
+
+<script>
+{
+const VI={"← Home": "← Trang chủ", "3D model": "Mô hình 3D", "3D · Interactive model": "3D · Mô hình tương tác", "See the machine built up in 3D.": "Xem máy được ghép từng lớp trong 3D.", "A scroll-driven walkthrough made from the two STEP CAD files. The LD-250 base, frame, electrical cabinet, cobot bay, top plate with the second OS32C, the TM cobot and the panels are added layer by layer, followed by an exploded view and the laser coverage around the robot.": "Mô hình cuộn từng bước, dựng từ hai bản CAD (STEP). Đế LD-250, khung, tủ điện, ngăn điều khiển cobot, mặt trên với OS32C thứ hai, cobot TM và các tấm vỏ được ghép lần lượt từng lớp, tiếp theo là hình tách rời (exploded view) và vùng quét laser quanh robot.", "10 assemblies · 1,080 visible parts": "10 cụm · 1.080 chi tiết hiển thị", "1,046 × 903 × 1,999 mm overall, cobot included": "Kích thước bao 1.046 × 903 × 1.999 mm, gồm cobot", "Merged from two CAD versions on a shared origin": "Gộp từ hai phiên bản CAD dùng chung gốc tọa độ", "Laser coverage while driving and while the arm works": "Vùng quét laser khi di chuyển và khi tay robot làm việc", "Drag to rotate, hover a part to see its name, scroll to step through the layers. Labels in the 3D view are in Vietnamese.": "Kéo để xoay, rê chuột lên chi tiết để xem tên, cuộn để xem từng lớp.", "Thắng LV · Automation Engineer": "Thắng LV · Kỹ sư tự động hóa", "CASE STUDY": "DỰ ÁN", "Intel": "Intel", "AMR + cobot · cleanroom, ESD": "AMR + cobot · phòng sạch, chống tĩnh điện", "A robot arm on wheels that <em>stops itself</em> before anyone gets hurt.": "Cánh tay robot trên bánh xe <em>tự dừng</em> trước khi ai đó bị thương.", "A mobile manipulator (MoMa) for handling ESD-sensitive chips: an Omron LD-250 autonomous mobile robot carries a TM14S collaborative arm with vision, a laser displacement sensor and a force sensor. One battery powers everything, and a safety controller ties both robots together so that any E-stop, safety-scanner trip or PLC failure stops the whole machine — on whichever of its four sides the arm is working.": "Robot di động có tay gắp (MoMa) để xử lý chip nhạy tĩnh điện: robot tự hành Omron LD-250 mang cobot TM14S cùng camera, cảm biến đo khoảng cách laser và cảm biến lực. Một pin cấp cho tất cả, và bộ điều khiển an toàn gắn kết hai robot để bất kỳ E-stop, cảm biến quét an toàn hay lỗi PLC nào cũng dừng cả máy — dù tay robot đang làm việc ở mặt nào trong bốn mặt.", "LD-250 payload, autonomous navigation": "tải LD-250, tự định vị di chuyển", "TM14S arm · 1,100 mm reach": "tay TM14S · tầm với 1.100 mm", "working sides, each protected": "mặt làm việc, mặt nào cũng được bảo vệ", "battery feeding AMR, arm and controls": "pin cấp cho AMR, tay robot và điều khiển", "Goal": "Mục tiêu", "Build-up": "Cấu tạo", "Architecture &amp; power": "Kiến trúc &amp; nguồn", "Engineering features": "Tính năng kỹ thuật", "Live safety simulation": "Mô phỏng an toàn", "Safety I/O": "I/O an toàn", "Stack &amp; role": "Công nghệ &amp; vai trò", "01 · The goal": "01 · Mục tiêu", "Put a cobot on an AMR — and keep it safe and static-free.": "Đặt cobot lên AMR — mà vẫn an toàn và không tĩnh điện.", "The robot moves chips between work stations in a cleanroom. An AMR and a cobot are each safe on their own, but bolted together they are a new machine: the arm can reach past the AMR's footprint, its own safety does not know the AMR is moving, and a single fault in the shared controls must never leave either robot running.": "Robot chuyển chip giữa các trạm trong phòng sạch. AMR và cobot riêng lẻ đều an toàn, nhưng ghép lại thành một máy mới: tay robot vươn ra ngoài phạm vi AMR, hệ an toàn của tay không biết AMR đang chạy, và một lỗi duy nhất ở phần điều khiển chung không được phép để robot nào còn chạy.", "The brief also asked for the arm to work on any of the four sides, for a failed PLC or sensor to stop the robot, for ESD-safe and cleanroom-grade cabling, and for stainless front and rear panels.": "Yêu cầu còn có: tay robot làm việc được ở cả bốn mặt, PLC hay cảm biến lỗi thì robot phải dừng, dây cáp đạt chuẩn chống tĩnh điện và phòng sạch, mặt trước và sau bằng inox.", "Two separate robots": "Hai robot riêng lẻ", "AMR E-stop does not stop the arm, and the other way round": "E-stop AMR không dừng tay robot, và ngược lại", "Arm safety blind to people beside the AMR": "An toàn của tay không thấy người đứng cạnh AMR", "Separate power, separate controls": "Nguồn riêng, điều khiển riêng", "One machine": "Một máy thống nhất", "Any E-stop, scanner trip or PLC fault stops both": "Bất kỳ E-stop, cảm biến quét hay lỗi PLC nào cũng dừng cả hai", "Scanner fields follow the side the arm works on": "Vùng quét đổi theo mặt tay robot làm việc", "One battery, one cabinet, one safety controller": "Một pin, một tủ điện, một bộ điều khiển an toàn", "02 · Build-up": "02 · Cấu tạo", "Four layers on a 963 × 718 mm footprint.": "Bốn lớp trên diện tích 963 × 718 mm.", "Everything rides on the AMR's payload bay: an electrical cabinet in the body, the arm and its tools on top, and operator controls on the panels.": "Mọi thứ gắn trên khoang tải của AMR: tủ điện trong thân, tay robot và dụng cụ ở trên, nút vận hành trên các tấm vỏ.", "AMR · LD-250": "AMR · LD-250", "Body · cabinet": "Thân · tủ điện", "Top · arm and tools": "Mặt trên · tay robot và dụng cụ", "Panels · operator": "Tấm vỏ · vận hành", "Autonomous navigation with its own safety laser, low front laser and rear sensors; 25.6 V lithium battery; docking for self-charging. Added side lasers watch the space above its scanning plane.": "Tự di chuyển với laser an toàn riêng, laser thấp phía trước và cảm biến phía sau; pin lithium 25,6 V; trạm sạc tự động. Thêm laser hai bên để quan sát vùng phía trên mặt quét.", "NX102 PLC with I/O units, G9SP safety controller, G7SA safety relays, interface relays, DC-DC regulator, circuit protection, 5-port Ethernet switch, FH vision controller, cooling fan.": "PLC NX102 với các module I/O, bộ điều khiển an toàn G9SP, rơ-le an toàn G7SA, rơ-le trung gian, bộ DC-DC, thiết bị bảo vệ, switch Ethernet 5 cổng, bộ xử lý ảnh FH, quạt làm mát.", "TM14S cobot with its DC control box, OnRobot HEX-H force sensor, gripper, ZP-L laser displacement sensor, FH camera with six lights, a second OS32C safety scanner for the arm's working area.": "Cobot TM14S với tủ điều khiển DC, cảm biến lực OnRobot HEX-H, tay gắp, cảm biến đo khoảng cách laser ZP-L, camera FH với sáu đèn, thêm một cảm biến quét an toàn OS32C cho vùng làm việc của tay.", "E-stop, tower light and brake release on both sides; ON / OFF, arm auto-mode lock and a LAN port at the front; fan at the rear. Every panel device plugs in, so panels come off for service.": "E-stop, đèn tháp và nút nhả phanh ở hai bên; nút ON / OFF, khóa chế độ auto của tay robot và cổng LAN ở mặt trước; quạt ở mặt sau. Mọi thiết bị trên tấm vỏ đều cắm bằng giắc, tháo ra bảo trì dễ dàng.", "<b>ESD path</b>Arm base, gripper, force sensor, cabinet and frame are all bonded to the AMR body, so static drains through the drive wheels.": "<b>Đường xả tĩnh điện</b>Đế tay robot, tay gắp, cảm biến lực, tủ điện và khung đều nối về thân AMR, tĩnh điện xả xuống sàn qua bánh xe.", "<b>Cleanroom</b>Cable covers rated for ESD and cleanroom use; stainless 304 front and rear panels, left unpainted.": "<b>Phòng sạch</b>Vỏ bọc cáp đạt chuẩn chống tĩnh điện và phòng sạch; mặt trước, sau bằng inox 304, không sơn.", "<b>Heat</b>Devices over 24 W with top vents — PLC, vision controller, DC-DC, safety controller — mounted upright, with a rear fan.": "<b>Tản nhiệt</b>Thiết bị trên 24 W có khe tản nhiệt trên — PLC, bộ xử lý ảnh, DC-DC, bộ an toàn — lắp dựng đứng, có quạt phía sau.", "<b>Traceability</b>IEC wire colours, a unique label on every wire and both halves of every connector.": "<b>Truy vết</b>Màu dây theo IEC, nhãn riêng cho từng dây và cả hai nửa của mỗi giắc.", "03 · Architecture &amp; power": "03 · Kiến trúc &amp; nguồn", "A PLC for the cell, a safety controller for the people.": "PLC lo công việc, bộ an toàn lo con người.", "The NX102 PLC coordinates the arm, vision, lights and scanner zones and reports to the plant over Wi-Fi through the AMR. Safety never depends on it: the G9SP safety controller is hard-wired to every stop source and to the stop inputs of both robots, and it watches the PLC too. Click any device.": "PLC NX102 điều phối tay robot, camera, đèn và vùng quét, báo về nhà máy qua Wi-Fi thông qua AMR. An toàn không phụ thuộc vào PLC: bộ điều khiển an toàn G9SP đi dây trực tiếp tới mọi nguồn dừng và ngõ dừng của cả hai robot, đồng thời giám sát luôn PLC. Bấm vào từng thiết bị.", "WI-FI": "WI-FI", "Fleet Manager / plant": "Fleet Manager / nhà máy", "Wi-Fi · ARCL": "Wi-Fi · ARCL", "LD-250 AMR": "AMR LD-250", "navigation · own safety laser": "định vị · laser an toàn riêng", "NX102 PLC": "PLC NX102", "cell logic · zones · lights": "logic · vùng quét · đèn", "TM14S cobot": "Cobot TM14S", "14 kg · DC control box": "14 kg · tủ điều khiển DC", "FH-5051 vision": "Camera FH-5051", "camera · 6 lights": "camera · 6 đèn", "OS32C arm scanner": "OS32C quét vùng tay", "8 zone sets · OSSD": "8 bộ vùng · OSSD", "G9SP safety controller": "Bộ điều khiển an toàn G9SP", "10 safety in · 4 safety out": "10 vào · 4 ra an toàn", "Force sensor + ZP-L": "Cảm biến lực + ZP-L", "HEX-H · laser distance": "HEX-H · đo khoảng cách laser", "Power tree": "Cây nguồn", "25.6 V battery → 24 V": "pin 25,6 V → 24 V", "Plant side": "Phía nhà máy", "Mobile base": "Đế di động", "Controller": "Bộ điều khiển", "Arm": "Tay robot", "Vision": "Thị giác", "Safety sensor": "Cảm biến an toàn", "Tool sensors": "Cảm biến đầu tay", "Power": "Nguồn", "Safety": "An toàn", "Sends the AMR its jobs and reports its position and state. The PLC reads AMR and laser information through the AMR's ARCL interface.": "Gửi nhiệm vụ cho AMR và nhận vị trí, trạng thái. PLC đọc thông tin AMR và laser qua giao diện ARCL của AMR.", "Jobs and map shared over Wi-Fi": "Nhiệm vụ và bản đồ chia sẻ qua Wi-Fi", "Status to the plant system": "Trạng thái gửi về hệ thống nhà máy", "Autonomous mobile robot, 250 kg payload. Its digital I/O is wired to the PLC and the arm; its E-stop chain is opened by the safety controller and its E-stop outputs feed back into it.": "Robot tự hành tải 250 kg. I/O số nối với PLC và tay robot; chuỗi E-stop được bộ an toàn ngắt, và ngõ ra E-stop của AMR đưa ngược về bộ an toàn.", "3 outputs to PLC, 3 inputs from PLC": "3 ngõ ra tới PLC, 3 ngõ vào từ PLC", "E-stop chain in both directions": "Chuỗi E-stop hai chiều", "Side lasers added": "Thêm laser hai bên", "Coordinates the cell: switches the arm scanner's zone set, the vision controller and its six lights, the tower lights and the fan, and exchanges signals with the AMR and the arm. Sends a watchdog pulse to the safety controller.": "Điều phối: đổi bộ vùng của cảm biến quét, bật tắt bộ xử lý ảnh và sáu đèn, đèn tháp và quạt, trao đổi tín hiệu với AMR và tay robot. Gửi xung watchdog cho bộ an toàn.", "8 scanner zone outputs + start": "8 ngõ chọn vùng + start", "6 light relays, vision power relay": "6 rơ-le đèn, rơ-le nguồn camera", "Watchdog to G9SP": "Watchdog tới G9SP", "Collaborative arm on the top plate, powered from the battery through a 20 A breaker. E-stop gives a Category 1 stop; protective devices give a Category 2 pause.": "Cobot gắn trên mặt trên, cấp nguồn từ pin qua CB 20 A. E-stop cho dừng Category 1; thiết bị bảo vệ cho tạm dừng Category 2.", "Safety inputs from the safety relays": "Ngõ vào an toàn từ rơ-le an toàn", "Auto-mode lock button at the front": "Nút khóa chế độ auto ở mặt trước", "Analog input from the ZP-L": "Ngõ analog từ ZP-L", "Vision controller with its camera and six lights, each light switched by its own relay from the PLC so only the lights a job needs are on.": "Bộ xử lý ảnh với camera và sáu đèn, mỗi đèn bật tắt bằng rơ-le riêng từ PLC, chỉ đèn cần cho công việc mới sáng.", "Power switched by relay": "Nguồn bật tắt qua rơ-le", "Mounted upright for cooling": "Lắp đứng để tản nhiệt", "Second safety laser scanner covering the arm's working area. The PLC selects one of its zone sets; its safety outputs go to the safety controller, its warning output to the PLC.": "Cảm biến quét laser an toàn thứ hai cho vùng làm việc của tay. PLC chọn bộ vùng; ngõ an toàn về bộ an toàn, ngõ cảnh báo về PLC.", "Zone select 1 – 8 from the PLC": "Chọn vùng 1 – 8 từ PLC", "OSSD → safety controller": "OSSD → bộ an toàn", "Warning → PLC": "Cảnh báo → PLC", "Collects every stop source and opens the stop inputs of both robots through G7SA safety relays. Watches the PLC watchdog: if the PLC stops pulsing, both robots stop.": "Gom mọi nguồn dừng và ngắt ngõ dừng của hai robot qua rơ-le an toàn G7SA. Giám sát watchdog PLC: PLC ngừng phát xung thì cả hai robot dừng.", "E-stops, AMR, scanner, PLC watchdog": "E-stop, AMR, cảm biến quét, watchdog PLC", "Force stop to arm and AMR": "Lệnh dừng tới tay robot và AMR", "Status back to PLC": "Trạng thái báo về PLC", "The HEX-H force sensor connects over EtherCAT; the ZP-L laser displacement sensor is wired to the arm's analog input, so the arm reads distance directly.": "Cảm biến lực HEX-H kết nối EtherCAT; cảm biến khoảng cách ZP-L nối vào ngõ analog của tay robot, tay đọc khoảng cách trực tiếp.", "Force sensor via EtherCAT": "Cảm biến lực qua EtherCAT", "ZP-L 1 – 5 V into the arm": "ZP-L 1 – 5 V vào tay robot", "One battery feeds the AMR core, the arm's DC control box and a 24 V 20 A DC-DC regulator for all controls, each through its own protection.": "Một pin cấp cho bộ core AMR, tủ điều khiển DC của tay robot và bộ DC-DC 24 V 20 A cho toàn bộ điều khiển, mỗi nhánh có bảo vệ riêng.", "Circuit protector 10 A / channel": "Bộ bảo vệ mạch 10 A / kênh", "20 A breaker for the arm": "CB 20 A cho tay robot", "<i style=\"background:#2f6fde\"></i>Ethernet": "<i style=\"background:#2f6fde\"></i>Ethernet", "<i style=\"background:#e8590c\"></i>EtherCAT · analog": "<i style=\"background:#e8590c\"></i>EtherCAT · analog", "<i style=\"background:#14213d;height:2px\"></i>Hard-wired safety &amp; I/O": "<i style=\"background:#14213d;height:2px\"></i>An toàn &amp; I/O đi dây trực tiếp", "From the 25.6 V battery": "Từ pin 25,6 V", "Protection": "Bảo vệ", "Feeds": "Cấp cho", "Circuit protector channel 1": "Bộ bảo vệ mạch kênh 1", "10 A per channel": "10 A mỗi kênh", "AMR core": "Core AMR", "Circuit protector channel 2": "Bộ bảo vệ mạch kênh 2", "<b>20 A</b> DC breaker": "CB DC <b>20 A</b>", "TM14S DC control box (no breaker of its own)": "Tủ điều khiển DC TM14S (không có CB riêng)", "DC-DC regulator · 24 V 20 A": "Bộ DC-DC · 24 V 20 A", "DC breaker": "CB DC", "PLC, safety controller, scanner, vision, lights, relays, switch, fan": "PLC, bộ an toàn, cảm biến quét, camera, đèn, rơ-le, switch, quạt", "OFF button": "Nút OFF", "Shuts the battery down — the single master switch": "Tắt pin — công tắc tổng duy nhất", "04 · Engineering features": "04 · Tính năng kỹ thuật", "What makes it work — from the design and wiring.": "Điều làm nên hệ thống — từ thiết kế và đấu nối.", "Each feature comes from the delivered design: the as-built electrical drawings, the I/O tables and the design reviews. Buttons marked ▶ set up the live simulation further down.": "Mỗi tính năng lấy từ thiết kế đã bàn giao: bản vẽ điện hoàn công, bảng I/O và các buổi review thiết kế. Nút có ▶ sẽ thiết lập mô phỏng bên dưới.", "One safety controller for two robots": "Một bộ an toàn cho hai robot", "The AMR and the arm each have their own safety, but neither knows about the other. A G9SP safety controller closes the gap: both side E-stops, the AMR's E-stop outputs and the arm scanner come in on dual channels, and it opens the stop inputs of both robots through safety relays. Pressing any E-stop stops the whole machine.": "AMR và tay robot đều có hệ an toàn riêng nhưng không biết nhau. Bộ an toàn G9SP lấp khoảng trống đó: hai E-stop bên hông, ngõ E-stop của AMR và cảm biến quét của tay vào hai kênh, và G9SP ngắt ngõ dừng của cả hai robot qua rơ-le an toàn. Nhấn bất kỳ E-stop nào cũng dừng cả máy.", "▶ Press an E-stop": "▶ Nhấn E-stop", "If the PLC dies, the robot stops": "PLC chết thì robot dừng", "The customer asked that a PLC fault must never leave the robot moving. The PLC sends a steady pulse to the safety controller; if the pulses stop for longer than the set interval, the safety controller stops both robots — no software in the loop.": "Khách hàng yêu cầu PLC lỗi thì robot không được tiếp tục chạy. PLC phát xung đều cho bộ an toàn; nếu mất xung lâu hơn thời gian cài đặt, bộ an toàn dừng cả hai robot — không phụ thuộc phần mềm.", "▶ Stop the PLC": "▶ Dừng PLC", "Four working sides, one scanner": "Bốn mặt làm việc, một cảm biến quét", "The arm may work on any side of the MoMa, so a fixed safety field would either be too small or block the AMR. A second OS32C covers the arm's area, and the PLC selects one of eight zone sets for the side being worked — or a small set while driving. The warning field turns the tower light yellow; the protective field pauses the arm.": "Tay robot có thể làm việc ở bất kỳ mặt nào, nên vùng an toàn cố định hoặc quá nhỏ hoặc cản AMR. Một OS32C thứ hai phủ vùng làm việc của tay, PLC chọn một trong tám bộ vùng theo mặt đang làm việc — hoặc bộ vùng nhỏ khi di chuyển. Vùng cảnh báo bật đèn tháp vàng; vùng bảo vệ tạm dừng tay robot.", "▶ Send a person": "▶ Cho một người đi tới", "Category 1 or Category 2, by cause": "Category 1 hay Category 2, tùy nguyên nhân", "An E-stop is an emergency: the arm stops and drive power is removed (Category 1). A person entering the protective field is a normal event: the arm pauses with power on (Category 2) and continues when the field is clear, so the cell does not need a reset every time someone walks by.": "E-stop là khẩn cấp: tay robot dừng và ngắt nguồn động cơ (Category 1). Người đi vào vùng bảo vệ là chuyện bình thường: tay tạm dừng, vẫn giữ nguồn (Category 2) và chạy tiếp khi vùng trống, không cần reset mỗi khi có người đi ngang.", "AMR E-stop stops the arm too": "E-stop AMR dừng cả tay robot", "The AMR's own E-stops and bumpers open its E-stop chain. Its two E-stop outputs are fed back into the safety controller, so an AMR stop also stops the arm — the arm never keeps moving on a robot that has been stopped.": "E-stop và cản va của AMR ngắt chuỗi E-stop của nó. Hai ngõ ra E-stop của AMR đưa về bộ an toàn, nên AMR dừng thì tay robot cũng dừng — tay không bao giờ chạy tiếp trên một robot đã bị dừng.", "▶ Stop the AMR": "▶ Dừng AMR", "One battery, protected per branch": "Một pin, bảo vệ từng nhánh", "The AMR's 25.6 V battery feeds everything. A circuit protector splits it into limited channels; the arm's DC control box, which has no breaker of its own, gets a 20 A DC breaker; a 24 V 20 A regulator feeds the controls. The OFF button shuts down the battery itself.": "Pin 25,6 V của AMR cấp cho tất cả. Bộ bảo vệ mạch chia thành các kênh có giới hạn dòng; tủ điều khiển DC của tay robot, vốn không có CB riêng, được thêm CB DC 20 A; bộ DC-DC 24 V 20 A cấp cho điều khiển. Nút OFF tắt chính pin.", "Static goes to the floor": "Tĩnh điện xả xuống sàn", "The MoMa carries static-sensitive chips. The arm base, gripper (on its own wire), force sensor, cabinet and frame are all bonded to the AMR body, which drains charge through its drive wheels.": "MoMa chở chip nhạy tĩnh điện. Đế tay robot, tay gắp (dây riêng), cảm biến lực, tủ điện và khung đều nối về thân AMR, xả điện tích xuống sàn qua bánh xe.", "Lights only when needed": "Đèn chỉ bật khi cần", "Six vision lights and the vision controller itself are switched by relays from the PLC. Only the lights a job needs are on, which saves battery and heat inside a closed body.": "Sáu đèn và chính bộ xử lý ảnh được PLC bật tắt qua rơ-le. Chỉ đèn cần cho công việc mới sáng, tiết kiệm pin và giảm nhiệt trong thân kín.", "Mixed signal types, handled": "Xử lý các kiểu tín hiệu khác nhau", "The AMR, arm, scanner, safety controller and PLC do not share the same input and output types. Every crossing between NPN and PNP goes through an interface relay, and the I/O list records the type on both ends.": "AMR, tay robot, cảm biến quét, bộ an toàn và PLC không cùng kiểu ngõ vào ra. Mọi chỗ giao giữa NPN và PNP đều qua rơ-le trung gian, và bảng I/O ghi rõ kiểu ở cả hai đầu.", "05 · Live safety simulation": "05 · Mô phỏng an toàn", "Walk up to the robot and see what stops.": "Đi lại gần robot và xem cái gì dừng.", "A top view of the MoMa serving four stations, one on each side. The PLC switches the arm scanner's fields to the side being worked; the safety controller applies the stop rules of the design. Send a person in, press an E-stop or crash the PLC, then reset.": "Nhìn từ trên xuống MoMa phục vụ bốn trạm, mỗi trạm một mặt. PLC đổi vùng của cảm biến quét theo mặt đang làm việc; bộ an toàn áp dụng quy tắc dừng của thiết kế. Cho người đi vào, nhấn E-stop hoặc làm PLC dừng, rồi reset.", "Playback": "Tốc độ xem", "Pause": "Tạm dừng", "Play": "Chạy", "Reset safety": "Reset an toàn", "Inject": "Tạo sự cố", "Person walks up": "Người đi tới", "Press side E-stop": "Nhấn E-stop bên hông", "AMR E-stop": "E-stop AMR", "PLC stops (watchdog)": "PLC dừng (watchdog)", "Yellow field = warning (tower light yellow). Red field = protective: the arm pauses (Category 2) and resumes on its own when the field is clear.": "Vùng vàng = cảnh báo (đèn tháp vàng). Vùng đỏ = bảo vệ: tay robot tạm dừng (Category 2) và tự chạy tiếp khi vùng trống.", "E-stops, an AMR E-stop or a lost PLC watchdog stop both robots (Category 1) and stay latched until “Reset safety”.": "E-stop, E-stop AMR hoặc mất watchdog PLC dừng cả hai robot (Category 1) và giữ chốt cho đến khi “Reset an toàn”.", "While driving, the arm is parked inside the footprint and the AMR's own laser protects its path.": "Khi di chuyển, tay robot gập gọn trong thân và laser riêng của AMR bảo vệ đường đi.", "Field sizes, zone numbers and timing are illustrative; the stop rules follow the design.": "Kích thước vùng, số vùng và thời gian mang tính minh họa; quy tắc dừng theo đúng thiết kế.", "06 · Safety I/O": "06 · I/O an toàn", "Every stop source, every stop target.": "Mọi nguồn dừng, mọi đích dừng.", "The G9SP takes ten safety inputs and drives the stop inputs of both robots through safety relays. Its standard outputs tell the PLC which source tripped, so the screen can say why the robot stopped.": "G9SP nhận mười ngõ vào an toàn và điều khiển ngõ dừng của hai robot qua rơ-le an toàn. Ngõ ra thường báo cho PLC nguồn nào tác động, để màn hình hiển thị được vì sao robot dừng.", "Input to the safety controller": "Ngõ vào bộ an toàn", "Effect": "Tác động", "E-stop buttons 1 and 2 (both sides)": "Nút E-stop 1 và 2 (hai bên)", "Stop both robots · Category 1 · latched": "Dừng hai robot · Category 1 · chốt", "AMR E-stop out (two channels)": "Ngõ E-stop AMR (hai kênh)", "Stop the arm as well": "Dừng luôn tay robot", "Arm scanner OSSD": "OSSD cảm biến quét tay", "Stop the arm · protective": "Dừng tay robot · bảo vệ", "PLC watchdog pulses": "Xung watchdog PLC", "Missing pulses → stop both robots": "Mất xung → dừng hai robot", "Force-stop request from the PLC": "Yêu cầu dừng từ PLC", "PLC-detected hazard → stop both robots": "PLC phát hiện nguy hiểm → dừng hai robot", "Arm E-stop status (two channels)": "Trạng thái E-stop tay robot (hai kênh)", "Arm's own E-stop reported into the chain": "E-stop của tay robot đưa vào chuỗi an toàn", "Output": "Ngõ ra", "Goes to": "Tới", "Force stop · arm": "Lệnh dừng · tay robot", "Safety relay → TM14S safety inputs": "Rơ-le an toàn → ngõ an toàn TM14S", "Force stop · AMR": "Lệnh dừng · AMR", "Safety relay → AMR E-stop chain (user E-stop input)": "Rơ-le an toàn → chuỗi E-stop AMR (ngõ E-stop người dùng)", "Status: E-stop, AMR, scanner": "Trạng thái: E-stop, AMR, cảm biến quét", "Interface relays → PLC inputs": "Rơ-le trung gian → ngõ vào PLC", "07 · Stack &amp; role": "07 · Công nghệ &amp; vai trò", "Tools and my role.": "Công cụ và vai trò của tôi.", "Technology": "Công nghệ", "Omron LD-250 AMR": "AMR Omron LD-250", "TM14S cobot · TMflow": "Cobot TM14S · TMflow", "OS32C safety scanner · zone select": "Cảm biến quét OS32C · chọn vùng", "FH-5051 vision · 6 lights": "Camera FH-5051 · 6 đèn", "ZP-L laser displacement": "Đo khoảng cách laser ZP-L", "OnRobot HEX-H force sensor": "Cảm biến lực OnRobot HEX-H", "ESD grounding · cleanroom build": "Nối đất chống tĩnh điện · lắp đặt phòng sạch", "My role · Automation engineer": "Vai trò · Kỹ sư tự động hóa", "<b>Concept</b> — layout of devices in and on the MoMa, power and network design": "<b>Ý tưởng</b> — bố trí thiết bị trong và trên MoMa, thiết kế nguồn và mạng", "<b>Electrical design</b> — power tree, I/O lists, safety circuit, as-built drawings": "<b>Thiết kế điện</b> — cây nguồn, bảng I/O, mạch an toàn, bản vẽ hoàn công", "<b>Safety</b> — G9SP logic tying AMR, arm, E-stops, scanner and PLC watchdog together": "<b>An toàn</b> — logic G9SP liên kết AMR, tay robot, E-stop, cảm biến quét và watchdog PLC", "<b>Integration</b> — AMR, cobot, PLC, vision, sensors and the plant fleet manager": "<b>Tích hợp</b> — AMR, cobot, PLC, camera, cảm biến và fleet manager của nhà máy", "<b>Review &amp; handover</b> — design review with the customer, documentation": "<b>Review &amp; bàn giao</b> — review thiết kế với khách hàng, tài liệu", "Portfolio of <b style=\"color:var(--ink)\">Thắng LV</b>, automation engineer · Mobile manipulator (MoMa) for Intel · Figures from the delivered design and the manufacturers' manuals. The simulation is an illustrative model of the safety logic.": "Portfolio của <b style=\"color:var(--ink)\">Thắng LV</b>, kỹ sư tự động hóa · Robot di động có tay gắp (MoMa) cho Intel · Số liệu từ thiết kế đã bàn giao và tài liệu của hãng. Mô phỏng là mô hình minh họa logic an toàn.", "Station A": "Trạm A", "Station B": "Trạm B", "Station C": "Trạm C", "Station D": "Trạm D", "zone set": "bộ vùng", "PLC STOPPED": "PLC ĐÃ DỪNG", "arm running": "tay robot đang chạy", "arm · warning": "tay robot · cảnh báo", "arm paused · Cat 2": "tay tạm dừng · Cat 2", "STOP · Cat 1": "DỪNG · Cat 1", "arm parked": "tay robot gập", "stations served": "trạm đã phục vụ", "transfers": "lần chuyển hàng", "zone switches": "lần đổi vùng", "Cat 2 pauses": "lần tạm dừng Cat 2", "Cat 1 stops": "lần dừng Cat 1", "time running": "thời gian chạy", "Inputs": "Ngõ vào", "Outputs": "Ngõ ra", "State": "Trạng thái", "E-stop buttons 1 / 2": "Nút E-stop 1 / 2", "AMR E-stop out": "Ngõ E-stop AMR", "PLC watchdog": "Watchdog PLC", "AMR": "AMR", "PLC zone set": "Bộ vùng PLC", "closed": "đóng", "pressed": "đã nhấn", "open": "mở", "on": "bật", "off": "tắt", "pulsing": "có xung", "lost": "mất", "released": "thả", "stop": "dừng", "Cat 1": "Cat 1", "Cat 2": "Cat 2", "docked": "đang đỗ", "driving": "đang chạy", "estop": "dừng khẩn", "protective stop": "dừng bảo vệ", "rear": "sau", "left": "trái", "front": "trước", "right": "phải", "Nothing latched": "Không có gì bị chốt", "Thắng LV · Project lead": "Thắng LV · Trưởng dự án", "A mobile manipulator (MoMa) for handling ESD-sensitive chips: an Omron LD-250 autonomous mobile robot carries a TM14S collaborative arm with a Robotiq Hand-E gripper, vision, a laser displacement sensor and a force sensor. One battery powers everything, and a safety controller ties both robots together so that any E-stop, safety-scanner trip or PLC failure stops the whole machine — on whichever of its four sides the arm is working.": "Robot di động có tay gắp (MoMa) để xử lý chip nhạy tĩnh điện: robot tự hành Omron LD-250 mang cobot TM14S với tay gắp Robotiq Hand-E, camera, cảm biến đo khoảng cách laser và cảm biến lực. Một pin cấp cho tất cả, và bộ điều khiển an toàn gắn kết hai robot để bất kỳ E-stop, cảm biến quét an toàn hay lỗi PLC nào cũng dừng cả máy — dù tay robot đang làm việc ở mặt nào trong bốn mặt.", "Autonomous navigation with its own OS32C safety laser at the head, low front laser and rear sensor; 25.6 V lithium battery; docking for self-charging. Two added SICK TiM510 side lasers scan vertical planes along the sides, above the main scanning plane.": "Tự định vị di chuyển, laser an toàn OS32C ở đầu xe, laser mũi tầm thấp và cảm biến sau; pin lithium 25,6 V; tự về trạm sạc. Thêm hai laser SICK TiM510 hai bên quét mặt phẳng đứng dọc thân, phía trên mặt quét chính.", "TM14S cobot with its DC control box, OnRobot HEX-H force sensor, Robotiq Hand-E gripper, ZP-L laser displacement sensor, FH camera with six lights, and a second OS32C safety scanner at the tail edge, facing opposite the AMR's own laser.": "Cobot TM14S với tủ điều khiển DC, cảm biến lực OnRobot HEX-H, tay gắp Robotiq Hand-E, cảm biến đo khoảng cách ZP-L, camera FH với sáu đèn, và laser an toàn OS32C thứ hai ở mép đuôi xe, quay ngược hướng với laser của AMR.", "While driving, the arm is parked inside the footprint; the AMR's laser at the head and the arm scanner at the tail face opposite ways, so each covers the other's blind wedge.": "Khi di chuyển, tay robot thu gọn trong thân; laser của AMR ở đầu xe và laser của tay ở đuôi xe quay ngược nhau, nên cái này che góc mù của cái kia.", "The arm may work on any side of the MoMa, so a fixed safety field would either be too small or block the AMR. A second OS32C on the tail edge, facing opposite the AMR's laser, covers the arm's area, and the PLC selects one of eight zone sets for the side being worked — or a small set while driving. The warning field turns the tower light yellow; the protective field pauses the arm.": "Tay robot có thể làm việc ở bất kỳ mặt nào, nên vùng an toàn cố định hoặc quá nhỏ hoặc cản AMR. Một OS32C thứ hai ở mép đuôi xe, quay ngược hướng laser của AMR, phủ vùng làm việc của tay, PLC chọn một trong tám bộ vùng theo mặt đang làm việc — hoặc bộ vùng nhỏ khi di chuyển. Vùng cảnh báo bật đèn tháp vàng; vùng bảo vệ tạm dừng tay robot.", "Systems and my role.": "Hệ thống và vai trò của tôi.", "Systems in the machine": "Hệ thống trong máy", "Robotiq Hand-E gripper": "Tay gắp Robotiq Hand-E", "OS32C safety scanners × 2": "2 laser an toàn OS32C", "SICK TiM510 side lasers": "Laser hai bên SICK TiM510", "My role · Project lead": "Vai trò · Trưởng dự án", "Robot and PLC programming was outside my scope.": "Lập trình robot và PLC không thuộc phạm vi công việc của tôi.", "<b>Context</b> — Intel ordered the solution from Omron; Omron contracted the mechanical and electrical design and build to a subcontractor, where I led the project.": "<b>Bối cảnh</b> — Intel đặt hàng giải pháp trực tiếp với Omron; Omron giao phần thiết kế, gia công cơ khí và điện cho một nhà thầu phụ, nơi tôi làm trưởng dự án.", "<b>Coordination</b> — single point of contact between Intel, Omron and the mechanical and electrical teams; consolidated every requirement so both designs met the brief": "<b>Điều phối</b> — đầu mối trao đổi giữa Intel, Omron và hai nhóm cơ khí, điện; tổng hợp mọi yêu cầu để thiết kế cơ khí và điện đều đúng yêu cầu", "<b>Design control</b> — checked the mechanical layout and the electrical design against Intel’s requirements: four working sides, stop on PLC or sensor failure, ESD and cleanroom cabling, stainless panels": "<b>Kiểm soát thiết kế</b> — đối chiếu bố trí cơ khí và thiết kế điện với yêu cầu của Intel: làm việc bốn mặt, dừng khi PLC hoặc cảm biến lỗi, đi dây đạt chuẩn ESD và phòng sạch, vỏ inox", "<b>Design reviews</b> — led the reviews with Intel and Omron and closed out the comments": "<b>Review thiết kế</b> — chủ trì review với Intel và Omron, xử lý dứt điểm các góp ý", "<b>Procurement &amp; schedule</b> — tracked purchasing and delivery of every component against the project schedule": "<b>Mua hàng &amp; tiến độ</b> — theo dõi mua hàng, hàng về của từng thiết bị theo tiến độ dự án", "<b>Wiring &amp; assembly</b> — controlled the wiring and assembly against the drawings": "<b>Đấu nối &amp; lắp ráp</b> — kiểm soát đấu nối, lắp ráp theo bản vẽ", "<b>On site</b> — led the installation team on site": "<b>Tại công trình</b> — dẫn đội lắp đặt tại hiện trường", "Portfolio of <b style=\"color:var(--ink)\">Thắng LV</b>, automation engineer · project lead on this project · Mobile manipulator (MoMa) for Intel · Figures from the delivered design and the manufacturers' manuals. The simulation is an illustrative model of the safety logic.": "Portfolio của <b style=\"color:var(--ink)\">Thắng LV</b>, kỹ sư tự động hóa · trưởng dự án của dự án này · Robot di động có tay gắp (MoMa) cho Intel · Số liệu từ thiết kế đã bàn giao và tài liệu của hãng. Mô phỏng là mô hình minh họa logic an toàn."};
+let LANG='en';try{const q=new URLSearchParams(location.search).get('lang');LANG=q==='vi'||q==='en'?q:(localStorage.getItem('pf_lang')||'en');}catch(e){}
+const T=s=>LANG==='vi'&&VI[s]?VI[s]:s;
+const I18N_SEL='h1,h2,h3,h4,p,li,.kicker,nav.toc a,.stats span,.steps div,.qual div,.meta span,.feat button,.simbar .lab,.act,#playBtn,.legend span,footer .wrap,.chips span,.seg button,svg text,.detail .tag,.hs td,.hs th,.dbs td,.dbs th,.layer b,.layer span,.simnote2 li';
+function applyLang(root){(root||document).querySelectorAll(I18N_SEL).forEach(e=>{if(e.closest('pre')||e.closest('#simLog')||e.closest('#simStats'))return;
+  if(e.__en===undefined)e.__en=e.innerHTML.trim();const v=LANG==='vi'&&VI[e.__en]?VI[e.__en]:e.__en;if(e.innerHTML.trim()!==v)e.innerHTML=v;});}
+function setLang(l){LANG=l;try{localStorage.setItem('pf_lang',l);}catch(e){}document.documentElement.lang=l;applyLang();
+  document.querySelectorAll('#langBtn span').forEach(s=>s.classList.toggle('on',s.dataset.l===l));
+  logDirty=true;hud();}
+
+/* ================= Architecture ================= */
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const ARCH={
+ fleet:{x:20,y:16,w:200,h:56,t:'Fleet Manager / plant',s:'Wi-Fi · ARCL',tag:'Plant side',d:'Sends the AMR its jobs and reports its position and state. The PLC reads AMR and laser information through the AMR\'s ARCL interface.',l:['Jobs and map shared over Wi-Fi','Status to the plant system']},
+ amr:{x:20,y:170,w:200,h:64,t:'LD-250 AMR',s:'navigation · own safety laser',tag:'Mobile base',d:'Autonomous mobile robot, 250 kg payload. Its digital I/O is wired to the PLC and the arm; its E-stop chain is opened by the safety controller and its E-stop outputs feed back into it.',l:['3 outputs to PLC, 3 inputs from PLC','E-stop chain in both directions','Side lasers added']},
+ plc:{x:320,y:170,w:220,h:64,t:'NX102 PLC',s:'cell logic · zones · lights',tag:'Controller',d:'Coordinates the cell: switches the arm scanner\'s zone set, the vision controller and its six lights, the tower lights and the fan, and exchanges signals with the AMR and the arm. Sends a watchdog pulse to the safety controller.',l:['8 scanner zone outputs + start','6 light relays, vision power relay','Watchdog to G9SP']},
+ cobot:{x:640,y:170,w:200,h:64,t:'TM14S cobot',s:'14 kg · DC control box',tag:'Arm',d:'Collaborative arm on the top plate, powered from the battery through a 20 A breaker. E-stop gives a Category 1 stop; protective devices give a Category 2 pause.',l:['Safety inputs from the safety relays','Auto-mode lock button at the front','Analog input from the ZP-L']},
+ fh:{x:320,y:16,w:220,h:56,t:'FH-5051 vision',s:'camera · 6 lights',tag:'Vision',d:'Vision controller with its camera and six lights, each light switched by its own relay from the PLC so only the lights a job needs are on.',l:['Power switched by relay','Mounted upright for cooling']},
+ scan:{x:640,y:16,w:200,h:56,t:'OS32C arm scanner',s:'8 zone sets · OSSD',tag:'Safety sensor',d:'Second safety laser scanner covering the arm\'s working area. The PLC selects one of its zone sets; its safety outputs go to the safety controller, its warning output to the PLC.',l:['Zone select 1 – 8 from the PLC','OSSD → safety controller','Warning → PLC']},
+ g9:{x:320,y:330,w:220,h:64,t:'G9SP safety controller',s:'10 safety in · 4 safety out',tag:'Safety',d:'Collects every stop source and opens the stop inputs of both robots through G7SA safety relays. Watches the PLC watchdog: if the PLC stops pulsing, both robots stop.',l:['E-stops, AMR, scanner, PLC watchdog','Force stop to arm and AMR','Status back to PLC']},
+ tool:{x:640,y:330,w:200,h:64,t:'Force sensor + ZP-L',s:'HEX-H · laser distance',tag:'Tool sensors',d:'The HEX-H force sensor connects over EtherCAT; the ZP-L laser displacement sensor is wired to the arm\'s analog input, so the arm reads distance directly.',l:['Force sensor via EtherCAT','ZP-L 1 – 5 V into the arm']},
+ pwr:{x:20,y:330,w:200,h:64,t:'Power tree',s:'25.6 V battery → 24 V',tag:'Power',d:'One battery feeds the AMR core, the arm\'s DC control box and a 24 V 20 A DC-DC regulator for all controls, each through its own protection.',l:['Circuit protector 10 A / channel','20 A breaker for the arm']},
+};
+const svg=document.getElementById('archSvg');
+el('path',{d:'M120 72V170',stroke:'#8e9ab8','stroke-width':1.6,'stroke-dasharray':'2 5',fill:'none'},svg);
+el('path',{class:'bus eip',d:'M220 202H320 M540 202H640 M430 72V170'},svg);
+el('path',{class:'bus ecat',d:'M740 234V330'},svg);
+el('path',{d:'M430 234V330 M740 72V120H580V340H540 M220 360H320 M120 234V290H340V330 M680 234V280H600V375H540',stroke:'#14213d','stroke-width':1.6,'stroke-dasharray':'5 4',fill:'none'},svg);
+el('text',{class:'lbl',x:40,y:120,fill:'#8e9ab8'},svg).textContent='WI-FI';
+const nodes={};
+for(const k in ARCH){const n=ARCH[k];const g=el('g',{class:'n',tabindex:0,role:'button','aria-label':n.t},svg);
+  el('rect',{x:n.x,y:n.y,width:n.w,height:n.h,rx:8},g);
+  el('text',{x:n.x+12,y:n.y+24},g).textContent=n.t;el('text',{class:'sm',x:n.x+12,y:n.y+44},g).textContent=n.s;
+  g.addEventListener('click',()=>showArch(k));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showArch(k);}});nodes[k]=g;}
+function showArch(k){const n=ARCH[k];for(const j in nodes)nodes[j].classList.toggle('on',j===k);
+  const d=document.getElementById('archDetail');d.innerHTML=`<div class="tag">${n.tag}</div><h3>${n.t}</h3><p>${n.d}</p><ul>${n.l.map(x=>`<li>${x}</li>`).join('')}</ul>`;applyLang(d);}
+
+/* ================= Features ================= */
+const FEATS=[
+ {big:1,t:'One safety controller for two robots',p:'The AMR and the arm each have their own safety, but neither knows about the other. A G9SP safety controller closes the gap: both side E-stops, the AMR\'s E-stop outputs and the arm scanner come in on dual channels, and it opens the stop inputs of both robots through safety relays. Pressing any E-stop stops the whole machine.',c:'SI0 / SI2  E-stop button 1 / 2      ─┐\nSI4 / SI5  AMR E-stop out (2 ch)     ─┤→ SO0/SO1 → G7SA → TM14S safety in\nOS32C OSSD → G7SA                    ─┤→ SO2/SO3 → G7SA → AMR E-stop chain\nSI6 / SI7  PLC watchdog / force stop ─┘',sim:'es',btn:'▶ Press an E-stop'},
+ {t:'If the PLC dies, the robot stops',p:'The customer asked that a PLC fault must never leave the robot moving. The PLC sends a steady pulse to the safety controller; if the pulses stop for longer than the set interval, the safety controller stops both robots — no software in the loop.',c:'PLC  OUT 0  "Watchdog signal to G9SP"\nG9SP SI6    "Check watchdog"  → interval lost\n            → force E-stop · arm + AMR',sim:'plc',btn:'▶ Stop the PLC'},
+ {big:1,t:'Four working sides, one scanner',p:'The arm may work on any side of the MoMa, so a fixed safety field would either be too small or block the AMR. A second OS32C on the tail edge, facing opposite the AMR\'s laser, covers the arm\'s area, and the PLC selects one of eight zone sets for the side being worked — or a small set while driving. The warning field turns the tower light yellow; the protective field pauses the arm.',c:'PLC  Q1.8 … Q1.15  Zone 1 … Zone 8 OS32C\nPLC  Q1.7          Start OS32C\nOS32C Warning → PLC I9   ·   OSSD → G9SP',sim:'person',btn:'▶ Send a person'},
+ {t:'Category 1 or Category 2, by cause',p:'An E-stop is an emergency: the arm stops and drive power is removed (Category 1). A person entering the protective field is a normal event: the arm pauses with power on (Category 2) and continues when the field is clear, so the cell does not need a reset every time someone walks by.',c:'E-stop button        → Category 1 stop\nSafety function /\nprotective device    → Category 2 stop'},
+ {t:'AMR E-stop stops the arm too',p:'The AMR\'s own E-stops and bumpers open its E-stop chain. Its two E-stop outputs are fed back into the safety controller, so an AMR stop also stops the arm — the arm never keeps moving on a robot that has been stopped.',c:'AMR User Interface  ESTOP_OUT_1 / 2\n  → G9SP SI4 / SI5 → force stop arm',sim:'amr',btn:'▶ Stop the AMR'},
+ {t:'One battery, protected per branch',p:'The AMR\'s 25.6 V battery feeds everything. A circuit protector splits it into limited channels; the arm\'s DC control box, which has no breaker of its own, gets a 20 A DC breaker; a 24 V 20 A regulator feeds the controls. The OFF button shuts down the battery itself.',c:'Battery 25.6 V → S8V-CP · 10 A / ch → AMR core\n               → MCB 20 A          → TM14S DC box\n               → MCB → DDR-480B 24 V 20 A → controls'},
+ {t:'Static goes to the floor',p:'The MoMa carries static-sensitive chips. The arm base, gripper (on its own wire), force sensor, cabinet and frame are all bonded to the AMR body, which drains charge through its drive wheels.',c:'Cobot base · Gripper · Force sensor ·\nCabinet · Frame  → AMR grounding points (M6, ring lugs)\n                 → drive wheels → floor'},
+ {t:'Lights only when needed',p:'Six vision lights and the vision controller itself are switched by relays from the PLC. Only the lights a job needs are on, which saves battery and heat inside a closed body.',c:'PLC Q0.2  FH power ON/OFF   → relay\nPLC Q0.3 … Q0.8  Lighting 1 … 6 → relays'},
+ {t:'Mixed signal types, handled',p:'The AMR, arm, scanner, safety controller and PLC do not share the same input and output types. Every crossing between NPN and PNP goes through an interface relay, and the I/O list records the type on both ends.',c:'AMR  IN NPN · OUT NPN      OS32C IN NPN · OUT PNP\nG9SP IN PNP · OUT PNP      PLC   IN NPN · OUT NPN\n→ 14 interface relays (6 lighting, 8 I/O)'},
+];
+const fe=document.getElementById('feats');
+FEATS.forEach((f,i)=>{const d=document.createElement('article');d.className='feat'+(f.big?' big':'');
+  d.innerHTML=`<div class="no">${String(i+1).padStart(2,'0')}</div><h3>${f.t}</h3><p>${f.p}</p><pre>${f.c}</pre>${f.sim?`<button type="button" data-sim="${f.sim}">${f.btn}</button>`:''}`;fe.appendChild(d);});
+fe.addEventListener('click',e=>{const b=e.target.closest('button[data-sim]');if(!b)return;
+  document.getElementById('sim').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  setTimeout(()=>inject(b.dataset.sim),600);});
+
+/* ================= Simulation ================= */
+const cv=document.getElementById('simCanvas'),cx=cv.getContext('2d');
+const SIM={ts:1,play:true};
+const ML=150,MW=112;                       // MoMa footprint (≈ 963 × 718 mm)
+const STOPS=[
+ {n:'Station A',side:'rear', x:300,y:235,st:{x:40,y:185,w:120,h:100},zone:2},
+ {n:'Station C',side:'left', x:550,y:190,st:{x:490,y:16,w:120,h:56},zone:3},
+ {n:'Station B',side:'front',x:800,y:235,st:{x:940,y:185,w:120,h:100},zone:4},
+ {n:'Station D',side:'right',x:550,y:280,st:{x:490,y:398,w:120,h:56},zone:5}];
+const SIDE_VI={rear:'sau',left:'trái',front:'trước',right:'phải'};
+let W,logDirty=true;
+function reset(){
+  W={t:0,tasks:[],m:{x:300,y:235,a:0,state:'work',stop:0},arm:{ang:Math.PI,ext:0,hold:false},
+    zone:2,side:'rear',person:null,
+    s:{es:false,amrEs:false,plcOk:true,wdFault:false,wdT:0,warn:false,prot:false,laserStop:false},
+    cob:'run',amrSt:'docked',
+    st:{stops:0,xfer:0,cat2:0,cat1:0,zones:0,run:0,tot:0},log:[],personT:12};
+  W.tasks=[mission()];
+  logMsg('MoMa at Station A · zone set 2 (rear side)','MoMa ở Trạm A · bộ vùng 2 (mặt sau)');
+}
+function logMsg(s,v){const h=`<span style="color:#8e9ab8">${W.t.toFixed(1).padStart(5,' ')}s</span> `;W.log.unshift({en:h+s,vi:h+(v||s)});if(W.log.length>70)W.log.pop();logDirty=true;}
+const cat1=()=>W.s.es||W.s.amrEs||W.s.wdFault;
+/* ---- generators ---- */
+function* wait(t){let e=0;while(e<t){const d=yield;if(canWork())e+=d;}}
+function* until(f){while(!f())yield;}
+const canWork=()=>!cat1()&&!W.s.prot;
+const canDrive=()=>!cat1()&&!W.s.laserStop;
+function* armTo(ang,ext,dur){const a0=W.arm.ang,e0=W.arm.ext;let t=0;
+  let da=ang-a0;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+  while(t<dur){const d=yield;if(canWork())t+=d*(W.s.warn?0.5:1);const u=Math.min(1,t/dur),k=u<.5?2*u*u:1-2*(1-u)*(1-u);W.arm.ang=a0+da*k;W.arm.ext=e0+(ext-e0)*k;}}
+function* rotTo(a){const m=W.m;let da=a-m.a;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;const a0=m.a,dur=Math.abs(da)/1.4+.05;let t=0;
+  while(t<dur){const d=yield;if(canDrive())t+=d;m.a=a0+da*Math.min(1,t/dur);}}
+function* driveTo(x,y){const m=W.m;while(true){const dx=x-m.x,dy=y-m.y,dd=Math.hypot(dx,dy);if(dd<.5){m.x=x;m.y=y;break;}const d=yield;if(canDrive()){const s=Math.min(dd,95*d);m.x+=dx/dd*s;m.y+=dy/dd*s;}}}
+const sideAng={front:0,left:-Math.PI/2,rear:Math.PI,right:Math.PI/2};
+function* mission(){let i=0;
+  while(true){const S=STOPS[i];
+    W.m.state='work';W.amrSt='docked';
+    // work: pick from station, place on deck, twice
+    for(let k=0;k<2;k++){yield* armTo(sideAng[S.side],1,1.6);yield* wait(.5);W.arm.hold=!W.arm.hold;yield* armTo(sideAng[S.side]+(k?0.6:-0.6),0.15,1.6);yield* wait(.4);W.st.xfer++;}
+    yield* armTo(sideAng[S.side],0,0.8);
+    // switch to driving zone set
+    W.m.state='drive';W.amrSt='driving';setZone(1,'drive');W.st.stops++;
+    const N=STOPS[(i+1)%4];logMsg(`Arm parked · PLC selects zone set 1 (driving) · AMR to ${N.n}`,`Tay robot gập · PLC chọn bộ vùng 1 (di chuyển) · AMR tới ${N.n.replace('Station','Trạm')}`);
+    const hdg=Math.atan2(N.y-W.m.y,N.x-W.m.x);yield* rotTo(hdg);yield* driveTo(N.x,N.y);yield* rotTo(0);
+    i=(i+1)%4;W.m.stop=i;setZone(N.zone,N.side);W.m.state='work';
+    logMsg(`Docked at ${N.n} · PLC selects zone set ${N.zone} (${N.side} side)`,`Đỗ tại ${N.n.replace('Station','Trạm')} · PLC chọn bộ vùng ${N.zone} (mặt ${SIDE_VI[N.side]})`);
+  }}
+function setZone(z,side){if(W.zone!==z)W.st.zones++;W.zone=z;W.side=side;}
+/* ---- fields (in MoMa local frame, x forward) ---- */
+function fields(){const hl=ML/2,hw=MW/2;
+  if(W.side==='drive')return {prot:[-hl-8,-hw-8,hl+8,hw+8],warn:[-hl-22,-hw-22,hl+22,hw+22]};
+  const P=70,Wn=120,e=18;
+  const r={front:[hl,-hw-e,hl+P,hw+e],rear:[-hl-P,-hw-e,-hl,hw+e],left:[-hl-e,-hw-P,hl+e,-hw],right:[-hl-e,hw,hl+e,hw+P]}[W.side];
+  const w={front:[hl,-hw-Wn/2,hl+Wn+30,hw+Wn/2],rear:[-hl-Wn-30,-hw-Wn/2,-hl,hw+Wn/2],left:[-hl-Wn/2,-hw-Wn-30,hl+Wn/2,-hw],right:[-hl-Wn/2,hw,hl+Wn/2,hw+Wn+30]}[W.side];
+  return {prot:r,warn:w};}
+function toLocal(x,y){const m=W.m,c=Math.cos(-m.a),s=Math.sin(-m.a),dx=x-m.x,dy=y-m.y;return [dx*c-dy*s,dx*s+dy*c];}
+const inR=(p,r)=>p[0]>=r[0]&&p[0]<=r[2]&&p[1]>=r[1]&&p[1]<=r[3];
+/* ---- person ---- */
+function spawnPerson(){if(W.person)return;
+  const S=STOPS[W.m.stop];const m=W.m;
+  let tx,ty;if(W.m.state==='drive'){const N=STOPS[(W.m.stop+1)%4];tx=(m.x+N.x)/2;ty=(m.y+N.y)/2;}
+  else{const a=sideAng[S.side];tx=m.x+Math.cos(a)*(ML/2+40);ty=m.y+Math.sin(a)*(MW/2+40);if(S.side==='front'||S.side==='rear'){tx=m.x+Math.cos(a)*(ML/2+45);}}
+  W.person={x:0,y:ty<235?-70:540,tx,ty,st:'in',t:0};
+  W.person.x=Math.max(20,Math.min(1080,tx+(Math.random()-.5)*160));
+  logMsg('A person walks towards the MoMa','Một người đi về phía MoMa');}
+function stepPerson(dt){const p=W.person;if(!p)return;
+  if(p.st==='in'){const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);if(d<2){p.st='stay';p.t=0;}else{p.x+=dx/d*Math.min(d,55*dt);p.y+=dy/d*Math.min(d,55*dt);}}
+  else if(p.st==='stay'){p.t+=dt;if(p.t>4){p.st='out';p.ox=p.x;p.oy=p.y<235?-80:550;}}
+  else if(p.st==='out'){const dy=p.oy-p.y;p.y+=Math.sign(dy)*Math.min(Math.abs(dy),60*dt);if(Math.abs(dy)<2)W.person=null;}}
+/* ---- safety logic (G9SP) ---- */
+function stepSafety(dt){const s=W.s;
+  // PLC watchdog
+  if(!s.plcOk){s.wdT+=dt;if(s.wdT>0.5&&!s.wdFault){s.wdFault=true;W.st.cat1++;logMsg('<b style="color:#ff6b6b">G9SP</b> watchdog pulses missing → force stop arm + AMR (Category 1)','<b style="color:#ff6b6b">G9SP</b> mất xung watchdog → dừng khẩn tay robot + AMR (Category 1)');}}
+  const f=fields();let warn=false,prot=false,laser=false;
+  if(W.person){const p=toLocal(W.person.x,W.person.y);warn=inR(p,f.warn);prot=inR(p,f.prot);
+    if(W.m.state==='drive'){const hl=ML/2;laser=p[0]>hl&&p[0]<hl+90&&Math.abs(p[1])<MW/2+20;}}
+  if(prot&&!s.prot&&W.m.state==='work'){W.st.cat2++;logMsg('Person in protective field → OS32C OSSD off → arm pauses (Category 2)','Người vào vùng bảo vệ → OSSD OS32C tắt → tay robot tạm dừng (Category 2)');}
+  if(!prot&&s.prot&&W.m.state==='work')logMsg('Protective field clear → arm resumes, no reset needed','Vùng bảo vệ trống → tay robot chạy tiếp, không cần reset');
+  if(warn&&!s.warn&&!prot)logMsg('Person in warning field → PLC: tower light yellow','Người vào vùng cảnh báo → PLC: đèn tháp vàng');
+  if(laser&&!s.laserStop)logMsg('AMR safety laser sees the person ahead → protective stop, resumes 2 s after clear','Laser an toàn AMR thấy người phía trước → dừng bảo vệ, chạy lại sau 2 s khi trống');
+  s.warn=warn;s.prot=prot&&W.m.state==='work';
+  if(laser){s.laserStop=true;s.laserT=0;}else if(s.laserStop){s.laserT=(s.laserT||0)+dt;if(s.laserT>2)s.laserStop=false;}
+  W.cob=cat1()?'cat1':s.prot?'cat2':W.m.state==='drive'?'parked':s.warn?'slow':'run';
+  W.amrSt=cat1()?'estop':W.m.state==='drive'?(s.laserStop?'protective stop':'driving'):'docked';
+  W.st.tot+=dt;if(!cat1()&&!s.prot&&!s.laserStop)W.st.run+=dt;
+}
+function step(dt){W.t+=dt;W.personT-=dt;if(W.personT<=0&&W.m.state==='work'&&W.arm.ext>0.3){W.personT=24+Math.random()*10;spawnPerson();}
+  stepPerson(dt);stepSafety(dt);W.tasks=W.tasks.filter(g=>!g.next(dt).done);}
+/* ---------- draw ---------- */
+let S=1;const X=x=>x*S,Y=y=>y*S;
+function fit(){const w=cv.clientWidth||1100;const h=Math.round(w*0.43);const dpr=Math.min(devicePixelRatio||1,2);cv.width=w*dpr;cv.height=h*dpr;S=Math.min(cv.width/1100,cv.height/470);}
+function lab(t,x,y,al,col,sz,bold){cx.font=`${bold?'700 ':''}${(sz||11)*S}px Inter,sans-serif`;cx.textAlign=al||'left';cx.fillStyle=col||'#8e9ab8';cx.fillText(T(t),X(x),Y(y));cx.textAlign='left';}
+function draw(){cx.clearRect(0,0,cv.width,cv.height);const m=W.m;
+  // grid floor
+  cx.strokeStyle='rgba(201,211,234,.05)';cx.lineWidth=1;for(let x=0;x<1100;x+=50){cx.beginPath();cx.moveTo(X(x),0);cx.lineTo(X(x),Y(470));cx.stroke();}for(let y=0;y<470;y+=50){cx.beginPath();cx.moveTo(0,Y(y));cx.lineTo(X(1100),Y(y));cx.stroke();}
+  // stations
+  STOPS.forEach((s,i)=>{const r=s.st,act=i===m.stop&&m.state==='work';cx.fillStyle=act?'rgba(47,111,222,.35)':'rgba(47,111,222,.15)';cx.fillRect(X(r.x),Y(r.y),r.w*S,r.h*S);
+    cx.strokeStyle='rgba(47,111,222,.6)';cx.strokeRect(X(r.x),Y(r.y),r.w*S,r.h*S);lab(s.n,r.x+r.w/2,r.y+r.h/2+4,'center','#c9d3ea',11,1);});
+  // fields
+  cx.save();cx.translate(X(m.x),Y(m.y));cx.rotate(m.a);const f=fields();
+  const rect=(r,fc,sc)=>{cx.fillStyle=fc;cx.fillRect(X(r[0]),Y(r[1]),(r[2]-r[0])*S,(r[3]-r[1])*S);cx.strokeStyle=sc;cx.setLineDash([5*S,4*S]);cx.lineWidth=1.4*S;cx.strokeRect(X(r[0]),Y(r[1]),(r[2]-r[0])*S,(r[3]-r[1])*S);cx.setLineDash([]);};
+  rect(f.warn,W.s.warn?'rgba(255,200,80,.18)':'rgba(255,200,80,.07)','rgba(255,200,80,.6)');
+  rect(f.prot,W.s.prot?'rgba(255,90,90,.3)':'rgba(255,90,90,.10)','rgba(255,107,107,.75)');
+  if(m.state==='drive'){cx.fillStyle=W.s.laserStop?'rgba(255,90,90,.25)':'rgba(94,227,154,.12)';cx.beginPath();cx.moveTo(X(ML/2),Y(-MW/2-20));cx.lineTo(X(ML/2+90),Y(-MW/2-20));cx.lineTo(X(ML/2+90),Y(MW/2+20));cx.lineTo(X(ML/2),Y(MW/2+20));cx.fill();}
+  // body
+  cx.fillStyle='#dfe3ea';cx.beginPath();cx.roundRect?cx.roundRect(X(-ML/2),Y(-MW/2),ML*S,MW*S,10*S):cx.rect(X(-ML/2),Y(-MW/2),ML*S,MW*S);cx.fill();
+  cx.fillStyle='#14213d';cx.fillRect(X(ML/2-8),Y(-18),8*S,36*S);
+  cx.fillStyle='rgba(94,227,154,.35)';cx.fillRect(X(-ML/2+10),Y(-MW/2+10),50*S,(MW-20)*S);
+  // tower lights both sides
+  const tl=cat1()?'#ff4d4d':(W.s.warn||W.s.prot||W.s.laserStop)?'#ffc040':'#3ddc84';
+  [[-20,-MW/2-6],[-20,MW/2+6]].forEach(([x,y])=>{cx.fillStyle=tl;cx.beginPath();cx.arc(X(x),Y(y),6*S,0,7);cx.fill();});
+  // E-stops
+  [[20,-MW/2-6],[20,MW/2+6]].forEach(([x,y])=>{cx.fillStyle=W.s.es?'#ff2222':'#b01818';cx.beginPath();cx.arc(X(x),Y(y),5*S,0,7);cx.fill();});
+  // arm (top view, 2 links from base at local (10,0))
+  const bx=10,by=0,a=W.arm.ang-m.a*0,L=38+W.arm.ext*92;
+  const ex=bx+Math.cos(W.arm.ang)*L*.5+Math.cos(W.arm.ang+.5)*10,ey=by+Math.sin(W.arm.ang)*L*.5+Math.sin(W.arm.ang+.5)*10;
+  const tx=bx+Math.cos(W.arm.ang)*L,ty=by+Math.sin(W.arm.ang)*L;
+  cx.lineCap='round';cx.strokeStyle='#f0f2f6';cx.lineWidth=13*S;cx.beginPath();cx.moveTo(X(bx),Y(by));cx.lineTo(X(ex),Y(ey));cx.lineTo(X(tx),Y(ty));cx.stroke();
+  cx.strokeStyle='rgba(20,33,61,.35)';cx.lineWidth=1.2*S;cx.stroke();
+  cx.fillStyle='#e05a3a';cx.beginPath();cx.arc(X(bx),Y(by),11*S,0,7);cx.fill();cx.fillStyle='#3a4766';cx.beginPath();cx.arc(X(tx),Y(ty),6*S,0,7);cx.fill();
+  if(W.arm.hold){cx.fillStyle='#ffb38a';cx.fillRect(X(tx-7),Y(ty-7),14*S,14*S);}
+  cx.restore();
+  // labels
+  const cl={run:'arm running',slow:'arm · warning',cat2:'arm paused · Cat 2',cat1:'STOP · Cat 1',parked:'arm parked'}[W.cob];
+  const ly=W.side==='right'?m.y-MW/2-40:m.y+MW/2+30;lab(cl,m.x,ly,'center',W.cob==='cat1'?'#ff6b6b':W.cob==='cat2'?'#ffb066':'#c9d3ea',11.5,1);
+  lab(`${T('zone set')} ${W.zone}`,m.x,ly+16,'center','#ffd27a',11,1);
+  // person
+  if(W.person){const p=W.person;cx.fillStyle='#ffd27a';cx.beginPath();cx.arc(X(p.x),Y(p.y),9*S,0,7);cx.fill();cx.fillStyle='#14213d';cx.beginPath();cx.arc(X(p.x),Y(p.y),4*S,0,7);cx.fill();}
+  if(!W.s.plcOk)lab('PLC STOPPED',550,236,'center','#ff6b6b',14,1);
+}
+/* ---------- HUD / panel ---------- */
+function chip(on,okTxt,badTxt,warn){return `<span class="chip ${on?(warn?'warn':'bad'):'ok'}">${T(on?badTxt:okTxt)}</span>`;}
+function hud(){const s=W.st;
+  const rows=[[s.stops,'stations served'],[s.xfer,'transfers'],[s.zones,'zone switches'],[s.cat2,'Cat 2 pauses'],[s.cat1,'Cat 1 stops'],[(s.tot?100*s.run/s.tot:100).toFixed(0)+' %','time running']];
+  document.getElementById('simStats').innerHTML=rows.map(([a,b])=>`<div><strong>${a}</strong><span>${T(b)}</span></div>`).join('');
+  if(logDirty){document.getElementById('simLog').innerHTML=W.log.map(l=>`<div>${l[LANG]}</div>`).join('');logDirty=false;}
+  const g=W.s,c1=cat1();
+  document.getElementById('g9').innerHTML=`<h4>${T('G9SP safety controller')}</h4>
+   <div class="sub">${T('Inputs')}</div>
+   <div class="row"><span>${T('E-stop buttons 1 / 2')}</span>${chip(g.es,'closed','pressed')}</div>
+   <div class="row"><span>${T('AMR E-stop out')}</span>${chip(g.amrEs,'closed','open')}</div>
+   <div class="row"><span>${T('Arm scanner OSSD')}</span>${chip(g.prot,'on','off',true)}</div>
+   <div class="row"><span>${T('PLC watchdog')}</span>${chip(g.wdFault||!g.plcOk,'pulsing','lost')}</div>
+   <div class="sub">${T('Outputs')}</div>
+   <div class="row"><span>${T('Force stop · arm')}</span>${chip(c1||g.prot,'released',c1?'Cat 1':'Cat 2',!c1)}</div>
+   <div class="row"><span>${T('Force stop · AMR')}</span>${chip(c1,'released','stop')}</div>
+   <div class="sub">${T('State')}</div>
+   <div class="row"><span>${T('AMR')}</span><span class="chip ${W.amrSt==='estop'?'bad':W.amrSt==='protective stop'?'warn':'ok'}">${T(W.amrSt)}</span></div>
+   <div class="row"><span>${T('PLC zone set')}</span><span class="chip warn">${W.zone} · ${T(W.side==='drive'?'driving':W.side)}</span></div>`;}
+function segSet(id,v){[...document.getElementById(id).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(v)));}
+function setPlaying(p){SIM.play=p;const b=document.getElementById('playBtn');b.__en=p?'Pause':'Play';b.textContent=T(b.__en);}
+document.getElementById('tSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SIM.ts=+b.dataset.v;segSet('tSeg',SIM.ts);});
+document.getElementById('playBtn').onclick=()=>setPlaying(!SIM.play);
+let toastT=0;function toast(m,v){const t=document.getElementById('toast');t.textContent=LANG==='vi'&&v?v:m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);}
+function resetSafety(){const s=W.s;if(!cat1()){toast('Nothing latched','Không có gì bị chốt');return;}
+  s.es=false;s.amrEs=false;s.plcOk=true;s.wdFault=false;s.wdT=0;logMsg('E-stop released, PLC running · Reset → safety outputs on, both robots continue','Nhả E-stop, PLC chạy · Reset → mở lại ngõ an toàn, hai robot chạy tiếp');}
+document.getElementById('resetBtn').onclick=resetSafety;
+function inject(k){const s=W.s;
+  if(k==='person'){W.personT=26;spawnPerson();toast('A person walks up to the working side','Một người đi tới mặt đang làm việc');}
+  if(k==='es'&&!s.es){s.es=true;W.st.cat1++;logMsg('<b style="color:#ff6b6b">Side E-stop pressed</b> → G9SP stops arm + AMR (Category 1, latched)','<b style="color:#ff6b6b">Nhấn E-stop bên hông</b> → G9SP dừng tay robot + AMR (Category 1, chốt)');toast('Latched: press “Reset safety” to continue','Đã chốt: nhấn “Reset an toàn” để chạy tiếp');}
+  if(k==='amr'&&!s.amrEs){s.amrEs=true;W.st.cat1++;logMsg('<b style="color:#ff6b6b">AMR E-stop</b> → AMR E-stop out opens → G9SP stops the arm too','<b style="color:#ff6b6b">E-stop AMR</b> → ngõ E-stop AMR mở → G9SP dừng cả tay robot');toast('Latched: press “Reset safety” to continue','Đã chốt: nhấn “Reset an toàn” để chạy tiếp');}
+  if(k==='plc'&&s.plcOk){s.plcOk=false;s.wdT=0;logMsg('PLC stops running — watchdog output frozen','PLC ngừng chạy — ngõ watchdog đứng yên');toast('PLC halted: watch the safety controller react','PLC dừng: xem bộ điều khiển an toàn phản ứng');}
+  setPlaying(true);}
+document.getElementById('fPerson').onclick=()=>inject('person');document.getElementById('fEs').onclick=()=>inject('es');
+document.getElementById('fAmr').onclick=()=>inject('amr');document.getElementById('fPlc').onclick=()=>inject('plc');
+reset();fit();addEventListener('resize',fit);
+let last=performance.now(),hudT=0,visible=true;
+new IntersectionObserver(es=>{visible=es[0].isIntersecting;},{threshold:0}).observe(cv);
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(SIM.play&&visible){let rem=dt*SIM.ts;while(rem>0){const h=Math.min(rem,1/60);step(h);rem-=h;}}
+  if(visible)draw();hudT+=dt;if(hudT>.25){hudT=0;hud();}}
+requestAnimationFrame(loop);
+
+document.getElementById('langBtn').onclick=()=>{setLang(LANG==='en'?'vi':'en');setPlaying(SIM.play);logDirty=true;};
+showArch('g9');setLang(LANG);
+const links=[...document.querySelectorAll('nav.toc a')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));});},{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('section[id]').forEach(s=>io.observe(s));
+}
+</script>
+</body>
+</html>
