@@ -98,6 +98,11 @@ h2{font-size:clamp(30px,4vw,44px);font-weight:800;margin-bottom:18px;max-width:2
 .card.wide{grid-column:1/-1}
 .card.wide ul{max-width:72ch}
 .card.feature + .card{margin-top:12px}
+.subhead{margin-top:64px;padding-top:28px;border-top:1px solid var(--rule)}
+.subhead h3{font-size:24px;font-weight:800;margin-bottom:6px}
+.subhead p{margin:0;color:var(--soft);max-width:70ch}
+.subhead + .cards{margin-top:26px}
+.status{display:inline-block;padding:1px 9px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font-size:11.5px;letter-spacing:.02em;white-space:nowrap}
 @media (max-width:900px){.cards{grid-template-columns:1fr}.card.feature{grid-template-columns:1fr;gap:20px}}
 
 /* Cách làm việc */
@@ -287,6 +292,35 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
         <div class="soon"><span lang="en">Case study coming soon</span><span lang="vi">Case study đang cập nhật</span></div>
       </article>
     </div>
+
+    <!-- ===== Dự án chào giá / thiết kế (chưa triển khai) ===== -->
+    <div class="subhead">
+      <h3 lang="en">Proposals &amp; design studies</h3><h3 lang="vi">Dự án chào giá &amp; thiết kế</h3>
+      <p lang="en">Bids that were prepared but not built, shown for the engineering work behind them.</p>
+      <p lang="vi">Hồ sơ đã chuẩn bị nhưng chưa triển khai, giới thiệu phần kỹ thuật đã làm.</p>
+    </div>
+    <div class="cards">
+      <article class="card feature">
+        <div>
+          <div class="where" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px"><span lang="en">CADIVI · DONG NAI · 12/2026</span><span lang="vi">CADIVI · ĐỒNG NAI · 12/2026</span> <span class="status"><span lang="en">Proposal · not awarded</span><span lang="vi">Chào giá · chưa trúng thầu</span></span></div>
+          <h3 lang="en">Four-way shuttle resin warehouse</h3>
+          <h3 lang="vi">Kho hạt nhựa tự động 4-way shuttle</h3>
+          <p lang="en">A design-stage proposal to replace floor-stacked 800 kg resin bags with a five-tier automated rack: four-way shuttles, two lifts, conveyors and WMS/WCS software. I built the interactive 3D model and throughput simulation from the bid drawings, and reviewed the design against daily operation to list the open items for engineering.</p>
+          <p lang="vi">Phương án chào giá thay cho việc xếp chồng bao hạt nhựa 800 kg trên sàn bằng kệ tự động 5 tầng: shuttle 4 chiều, 2 thang nâng, băng tải và phần mềm WMS/WCS. Tôi dựng mô hình 3D tương tác và mô phỏng năng suất từ bản vẽ dự thầu, đồng thời rà soát thiết kế theo vận hành thực tế để liệt kê các điểm cần kỹ thuật xác nhận.</p>
+          <div class="chips"><span>Four-way shuttle AS/RS</span><span>ZIKOO R1500B · H1800B</span><span>WMS / WCS</span><span>Siemens PLC</span><span lang="en">3D model · three.js</span><span lang="vi">Mô hình 3D · three.js</span><span lang="en">Throughput simulation</span><span lang="vi">Mô phỏng năng suất</span></div>
+          <div class="btns" style="margin-top:0">
+            <a class="btn primary" href="cadivi-shuttle.html"><span lang="en">Open the interactive case study</span><span lang="vi">Xem case study tương tác</span> →</a>
+            <a class="btn" href="cadivi-3d.html"><span lang="en">Run the 3D model</span><span lang="vi">Chạy mô hình 3D</span></a>
+          </div>
+        </div>
+        <div class="mini">
+          <div><strong><span lang="en">2,330</span><span lang="vi">2.330</span></strong><span lang="en">pallet positions, 1,000 kg each</span><span lang="vi">vị trí pallet, 1.000 kg mỗi vị trí</span></div>
+          <div><strong><span lang="en">+93.8%</span><span lang="vi">+93,8%</span></strong><span lang="en">more bags stored than today</span><span lang="vi">số bao chứa được so với hiện tại</span></div>
+          <div><strong>92</strong><span lang="en">pallets per hour, two lifts</span><span lang="vi">pallet mỗi giờ với 2 thang nâng</span></div>
+          <div><strong><span lang="en">7.95 m</span><span lang="vi">7,95 m</span></strong><span lang="en">rack top, five tiers</span><span lang="vi">chiều cao kệ, 5 tầng</span></div>
+        </div>
+      </article>
+    </div>
   </div>
 </section>
 
@@ -345,7 +379,7 @@ footer{background:var(--ink);color:#9aa3b8;font-size:14px;padding:22px 0 30px;bo
       <div class="skill"><h3 lang="en">HMI &amp; networks</h3><h3 lang="vi">HMI &amp; mạng</h3>
         <div class="chips"><span>NA5 HMI</span><span>VB.NET</span><span>EtherCAT</span><span>EtherNet/IP</span><span>Modbus RTU</span><span>Siemens S7-1500 link</span></div></div>
       <div class="skill"><h3 lang="en">Design &amp; documents</h3><h3 lang="vi">Thiết kế &amp; tài liệu</h3>
-        <div class="chips"><span lang="en">Electrical design</span><span lang="vi">Thiết kế điện</span><span lang="en">Manuals</span><span lang="vi">Hướng dẫn vận hành</span><span lang="en">Operator training</span><span lang="vi">Đào tạo vận hành</span><span lang="en">Project lead</span><span lang="vi">Quản lý dự án</span><span lang="en">Design reviews</span><span lang="vi">Review thiết kế</span></div></div>
+        <div class="chips"><span lang="en">Electrical design</span><span lang="vi">Thiết kế điện</span><span lang="en">Manuals</span><span lang="vi">Hướng dẫn vận hành</span><span lang="en">Operator training</span><span lang="vi">Đào tạo vận hành</span><span lang="en">Project lead</span><span lang="vi">Quản lý dự án</span><span lang="en">Design reviews</span><span lang="vi">Review thiết kế</span><span lang="en">3D model &amp; simulation</span><span lang="vi">Mô hình 3D &amp; mô phỏng</span></div></div>
     </div>
   </div>
 </section>
